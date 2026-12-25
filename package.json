@@ -8,6 +8,7 @@
   "scripts": {
     "migrate": "node --env-file=.env scripts/migrate.mjs",
     "catalog": "node --env-file=.env scripts/load-catalog.mjs",
+    "app-role": "node --env-file=.env scripts/set-app-role.mjs",
     "test:db": "node scripts/test-db.mjs"
   },
   "dependencies": {
