@@ -1,0 +1,8 @@
+.env*
+!.env.example
+data/
+personal/
+node_modules/
+.next/
+# Private working guide, kept local until the owner decides otherwise
+URBAN-BUILD.md

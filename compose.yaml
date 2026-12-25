@@ -1,0 +1,120 @@
+name: urban
+
+x-wp-env: &wp-env
+  WORDPRESS_DB_HOST: shop-db
+  WORDPRESS_DB_NAME: shop
+  WORDPRESS_DB_USER: shop
+  WORDPRESS_DB_PASSWORD: ${SHOP_DB_PASSWORD:?missing}
+
+x-wp-volumes: &wp-volumes
+  - shop-data:/var/www/html
+  - ./shop/mu-plugins:/var/www/html/wp-content/mu-plugins:ro
+  - ./shop/plugins/urban-configurator:/var/www/html/wp-content/plugins/urban-configurator:ro
+  - ./rules:/var/www/rules:ro
+
+x-db-health: &db-health
+  test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+  interval: 10s
+  timeout: 5s
+  retries: 12
+
+services:
+  shop-db:
+    image: mariadb:lts
+    environment:
+      MARIADB_DATABASE: shop
+      MARIADB_USER: shop
+      MARIADB_PASSWORD: ${SHOP_DB_PASSWORD:?missing}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes: ["shop-db:/var/lib/mysql"]
+    healthcheck: *db-health
+
+  shop:
+    image: wordpress:php8.3-apache
+    environment: *wp-env
+    volumes: *wp-volumes
+    ports: ["127.0.0.1:8080:80"]
+    depends_on:
+      shop-db: { condition: service_healthy }
+
+  # docker compose run --rm wp plugin list
+  wp:
+    image: wordpress:cli-php8.3
+    profiles: ["tools"]
+    user: "33:33"
+    environment:
+      <<: *wp-env
+      HOME: /tmp
+    volumes: *wp-volumes
+    entrypoint: ["wp"]
+    depends_on: [shop]
+
+  shop-cron:
+    image: wordpress:cli-php8.3
+    user: "33:33"
+    environment:
+      <<: *wp-env
+      HOME: /tmp
+    volumes: *wp-volumes
+    entrypoint: ["sh", "-c", "while true; do wp cron event run --due-now --quiet || true; sleep 15; done"]
+    depends_on: [shop]
+
+  n8n:
+    image: n8nio/n8n:3.7.6
+    environment:
+      GENERIC_TIMEZONE: Asia/Jerusalem
+      TZ: Asia/Jerusalem
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?missing}
+    volumes:
+      - n8n-data:/home/node/.n8n
+      - ./n8n/workflows:/workflows
+    ports: ["127.0.0.1:5678:5678"]
+
+  crm-db:
+    profiles: ["crm"]
+    image: mariadb:lts
+    environment:
+      MARIADB_DATABASE: espocrm
+      MARIADB_USER: espocrm
+      MARIADB_PASSWORD: ${CRM_DB_PASSWORD:?missing}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes: ["crm-db:/var/lib/mysql"]
+    healthcheck: *db-health
+
+  crm:
+    profiles: ["crm"]
+    image: espocrm:latest
+    environment:
+      ESPOCRM_DATABASE_HOST: crm-db
+      ESPOCRM_DATABASE_USER: espocrm
+      ESPOCRM_DATABASE_PASSWORD: ${CRM_DB_PASSWORD:?missing}
+      ESPOCRM_ADMIN_USERNAME: admin
+      ESPOCRM_ADMIN_PASSWORD: ${CRM_ADMIN_PASSWORD:?missing}
+      ESPOCRM_SITE_URL: http://localhost:8081
+    volumes: &crm-volumes
+      - crm-data:/var/www/html/data
+      - crm-custom:/var/www/html/custom
+      - crm-client:/var/www/html/client/custom
+    ports: ["127.0.0.1:8081:80"]
+    depends_on:
+      crm-db: { condition: service_healthy }
+
+  crm-daemon:
+    profiles: ["crm"]
+    image: espocrm:latest
+    entrypoint: docker-daemon.sh
+    volumes: *crm-volumes
+    depends_on: [crm]
+
+  mail:
+    image: axllent/mailpit:latest
+    ports: ["127.0.0.1:8025:8025"]
+
+volumes:
+  shop-db:
+  shop-data:
+  n8n-data:
+  crm-db:
+  crm-data:
+  crm-custom:
+  crm-client:

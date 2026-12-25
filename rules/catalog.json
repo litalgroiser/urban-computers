@@ -1,0 +1,21 @@
+{
+  "currency": "ILS",
+  "pricesIncludeVat": true,
+  "bases": {
+    "BASE-OFFICE": { "name": "בסיס משרדי", "price": 2800, "ramGb": 16, "maxRamGb": 64, "includes": ["גרפיקה מובנית", "SSD 512GB", "ספק 450W"], "includedCodes": [] },
+    "BASE-GAMING": { "name": "בסיס גיימינג", "price": 5900, "ramGb": 32, "maxRamGb": 128, "includes": ["כרטיס מסך בינוני", "SSD 1TB", "ספק 750W"], "includedCodes": ["GPU-MID", "PSU-750"] }
+  },
+  "components": {
+    "RAM-16": { "name": "תוספת זיכרון 16GB", "price": 350, "kind": "hardware", "ramGb": 16 },
+    "GPU-MID": { "name": "כרטיס מסך בינוני", "price": 1900, "kind": "hardware", "maxPerBuild": 1, "requires": ["PSU-750"] },
+    "GPU-HIGH": { "name": "כרטיס מסך חזק (שדרוג מבינוני)", "price": 2200, "kind": "hardware", "maxPerBuild": 1, "onlyBase": "BASE-GAMING" },
+    "PSU-750": { "name": "ספק כוח 750W", "price": 450, "kind": "hardware", "maxPerBuild": 1 },
+    "SSD-1TB": { "name": "אחסון נוסף 1TB", "price": 300, "kind": "hardware", "maxPerBuild": 1 },
+    "SSD-2TB": { "name": "אחסון נוסף 2TB", "price": 520, "kind": "hardware", "maxPerBuild": 1 },
+    "SSD-4TB": { "name": "אחסון נוסף 4TB", "price": 950, "kind": "hardware", "maxPerBuild": 1 },
+    "COOL-LIQ": { "name": "קירור נוזלי", "price": 600, "kind": "hardware", "maxPerBuild": 1, "onlyBase": "BASE-GAMING" },
+    "INSTALL": { "name": "התקנה והגדרה", "price": 250, "kind": "service", "maxPerBuild": 1, "requires": ["WIN-LIC"] },
+    "WIN-LIC": { "name": "רישיון Windows", "price": 590, "kind": "license", "maxPerBuild": 1 },
+    "WARRANTY-3Y": { "name": "אחריות מורחבת ל־3 שנים", "percentOfHardware": 10, "kind": "warranty", "maxPerBuild": 1 }
+  }
+}
