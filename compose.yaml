@@ -96,6 +96,11 @@ services:
       - crm-custom:/var/www/html/custom
       - crm-client:/var/www/html/client/custom
     ports: ["127.0.0.1:8081:80"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost/"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
     depends_on:
       crm-db: { condition: service_healthy }
 
@@ -104,7 +109,9 @@ services:
     image: espocrm:latest
     entrypoint: docker-daemon.sh
     volumes: *crm-volumes
-    depends_on: [crm]
+    # The daemon exits at once if the CRM is not installed yet
+    depends_on:
+      crm: { condition: service_healthy }
 
   mail:
     image: axllent/mailpit:latest
