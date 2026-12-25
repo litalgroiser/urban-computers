@@ -1,55 +1,9 @@
 // Places real orders in the local shop as a customer would, checks them, and deletes only its own orders.
 import assert from 'node:assert/strict';
 
-const SHOP = 'http://localhost:8080';
-const RUN = `urban-test-${Date.now()}`;
-const auth = `Basic ${Buffer.from(`${process.env.WC_API_KEY}:${process.env.WC_API_SECRET}`).toString('base64')}`;
-const api = async (method, path, body) => {
-  const r = await fetch(`${SHOP}/wp-json/wc/v3/${path}`, { method, body: body && JSON.stringify(body),
-    headers: { authorization: auth, 'x-forwarded-proto': 'https', 'content-type': 'application/json' } });
-  const data = await r.json();
-  if (!r.ok) throw new Error(`API ${r.status} ${data.code}`);
-  return data;
-};
+import { SHOP, RUN, api, cleanDatabase, Customer } from './lib/shop.mjs';
+import { connect } from './lib/db.mjs';
 
-class Customer {
-  cookies = new Map();
-  async request(path, options = {}) {
-    const r = await fetch(path.startsWith('http') ? path : SHOP + path, { redirect: 'manual', ...options,
-      headers: { ...options.headers, cookie: [...this.cookies].map(([k, v]) => `${k}=${v}`).join('; ') } });
-    for (const c of r.headers.getSetCookie()) { const [k, v] = c.split(';')[0].split(/=(.*)/s); this.cookies.set(k, v); }
-    return r;
-  }
-  async html(path) { return (await this.request(path)).text(); }
-  form(base, parts = {}, computers = 1) {
-    const f = new URLSearchParams({ base, computers });
-    for (const [k, v] of Object.entries(parts)) f.set(`parts[${k}]`, v);
-    return f;
-  }
-  async quote(...a) { return (await this.request('/?wc-ajax=urban_quote', { method: 'POST', body: this.form(...a) })).json(); }
-  async add(...a) {
-    const nonce = (await this.html('/')).match(/name="urban_nonce" value="([^"]+)"/)[1];
-    const f = this.form(...a); f.set('urban_nonce', nonce); f.set('urban_add', '1');
-    const r = await this.request('/', { method: 'POST', body: f });
-    return r.status === 302 ? { added: true } : { added: false, html: await r.text() };
-  }
-  async cart() {
-    const r = await this.request('/wp-json/wc/store/v1/cart');
-    this.nonce = r.headers.get('nonce') ?? this.nonce;
-    return r.json();
-  }
-  store(path, body) {
-    return this.request(`/wp-json/wc/store/v1/${path}`, { method: 'POST', body: JSON.stringify(body), headers: { nonce: this.nonce, 'content-type': 'application/json' } });
-  }
-  async checkout(outcome) {
-    const nonce = (await this.html('/checkout/')).match(/name="woocommerce-process-checkout-nonce" value="([^"]+)"/)?.[1];
-    if (!nonce) return { result: 'no checkout' };
-    const body = new URLSearchParams({ 'woocommerce-process-checkout-nonce': nonce, billing_first_name: 'בדיקה', billing_last_name: 'אוטומטית',
-      billing_country: 'IL', billing_address_1: 'רחוב הדמה 1', billing_city: 'תל אביב', billing_postcode: '6100000', billing_phone: '050-0000000',
-      billing_email: `${RUN}@example.com`, payment_method: 'urban_test', urban_outcome: outcome });
-    return (await this.request('/?wc-ajax=checkout', { method: 'POST', body })).json();
-  }
-}
 const mine = async () => (await api('GET', `orders?search=${RUN}&per_page=100&status=any`)).filter((o) => o.billing.email === `${RUN}@example.com`);
 const sum = (cart) => Number(cart.totals.total_price) / 10 ** cart.totals.currency_minor_unit;
 const newest = (o) => o.sort((a, b) => b.id - a.id)[0];
@@ -150,7 +104,10 @@ try {
 } finally {
   const orders = await mine();
   for (const o of orders) await api('DELETE', `orders/${o.id}?force=true`);
-  console.log(`test orders deleted: ${orders.length}, left: ${(await mine()).length}`);
+  const db = await connect();
+  const left = await cleanDatabase(db, orders.map((o) => o.id));
+  await db.end();
+  console.log(`test orders deleted: ${orders.length}, left in the shop: ${(await mine()).length}, in the database: ${left}`);
 }
 console.log(`${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

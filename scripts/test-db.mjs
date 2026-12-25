@@ -138,6 +138,49 @@ try {
     assert.equal((await q(`select count(*)::int as n from pg_tables where schemaname = 'urban' and not rowsecurity`))[0].n, 0);
   });
 
+  const woo = (id, items, more = {}) => ({ id, number: String(id), status: 'processing', created_via: 'checkout', total: String(items.reduce((s, i) => s + i[1] * i[2], 0)),
+    date_created_gmt: '2026-12-20T10:00:00', date_modified_gmt: '2026-12-20T10:00:00', date_paid_gmt: '2026-12-20T10:00:00', meta_data: [],
+    billing: { first_name: 'בדיקה', last_name: 'דמה', phone: '050-7654321', email: 'urban-test-1@example.com' },
+    line_items: items.map(([sku, quantity, p], i) => ({ id: id * 100 + i, sku, quantity, total: String(quantity * p), meta_data: [{ key: 'build_ref', value: 'x' }] })), ...more });
+  const ingest = async (o) => (await q('select urban.ingest_order($1::jsonb) as r', [JSON.stringify(o)]))[0].r;
+  const n = async (t, w = 'true') => (await q(`select count(*)::int as n from urban.${t} where ${w}`))[0].n;
+  await test('intake: same order twice, old message after new, draft', async () => {
+    await q('set local role urban_app');
+    const o = woo(5001, [OFFICE, ['RAM-16', 1, 350]]);
+    assert.equal((await ingest(o)).result, 'released'); assert.equal((await ingest(o)).builds_created, 0);
+    assert.equal((await ingest({ ...o, status: 'pending', date_modified_gmt: '2026-12-20T09:00:00' })).result, 'stale');
+    assert.equal((await ingest(woo(5002, [OFFICE], { status: 'checkout-draft' }))).result, 'ignored');
+    assert.deepEqual([await n('orders'), await n('builds'), await n('customers'), await n('order_lines')], [1, 1, 1, 2]);
+  });
+  await test('intake: hold, one notification, fix, release', async () => {
+    const bad = woo(5003, [OFFICE, ['GPU-MID', 1, 1900]], { created_via: 'admin' });
+    const a = await ingest(bad); assert.equal(a.set_woo_status, 'rule-hold'); assert.equal(a.notify, true);
+    const b = await ingest({ ...bad, status: 'rule-hold' }); assert.equal(b.set_woo_status, null); assert.equal(b.notify, false);
+    await q('select urban.mark_notified($1)', [a.order_id]);
+    const c = await ingest({ ...woo(5003, [OFFICE, ['GPU-MID', 1, 1900], ['PSU-750', 1, 450]]), status: 'rule-hold' });
+    assert.equal(c.result, 'released'); assert.equal(c.set_woo_status, 'processing'); assert.equal(await n('builds'), 1);
+  });
+  await test('intake: unpaid hold returns to its own status, a pending draft alerts nobody', async () => {
+    const o = woo(5004, [OFFICE, ['INSTALL', 1, 250]], { status: 'on-hold', date_paid_gmt: null });
+    assert.equal((await ingest(o)).set_woo_status, 'rule-hold');
+    const r = await ingest({ ...woo(5004, [OFFICE]), status: 'rule-hold', date_paid_gmt: null });
+    assert.equal(r.result, 'waiting_payment'); assert.equal(r.set_woo_status, 'on-hold'); assert.equal(await n('builds'), 0);
+    const d = await ingest(woo(5005, [['RAM-16', 1, 350]], { status: 'pending', date_paid_gmt: null }));
+    assert.equal(d.notify, false); assert.equal(d.set_woo_status, null);
+  });
+  await test('intake: cancelled order is frozen, payments are not doubled', async () => {
+    const pay = { key: 'urban_payment_attempts', value: [{ transaction_id: 'T1', status: 'declined', amount: '2800', at: '2026-12-20T10:00:00Z' }, { transaction_id: 'T2', status: 'approved', amount: '2800', at: '2026-12-20T10:01:00Z' }] };
+    const o = woo(5006, [OFFICE], { meta_data: [pay] }); const a = await ingest(o); await ingest(o); assert.equal(await n('payments'), 2);
+    await ingest({ ...o, status: 'cancelled' });
+    await refused(advance, [(await steps({ id: a.order_id }))[0].id], 'ORDER_FROZEN');
+  });
+  await test('intake: phone format joins a customer, another name does not', async () => {
+    await ingest(woo(5007, [OFFICE])); await ingest(woo(5008, [OFFICE], { billing: { first_name: 'בדיקה', last_name: ' דמה', phone: '+972 50 7654321' } }));
+    assert.equal(await n('customers'), 1);
+    await ingest(woo(5009, [OFFICE], { billing: { first_name: 'שם', last_name: 'אחר', phone: '0507654321' } }));
+    assert.equal(await n('customers'), 2); assert.equal(await n('customer_matches'), 1);
+  });
+
   // Import: these commit, on the throwaway database only
   const counts = async () => (await q(`select (select count(*)::int from urban.customers) c, (select count(*)::int from urban.opportunities) o,
     (select count(*)::int from urban.staging_rows) s, (select count(*)::int from urban.customer_matches) m`))[0];

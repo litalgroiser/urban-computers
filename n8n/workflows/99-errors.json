@@ -1,0 +1,111 @@
+{
+  "id": "urbanErrors00099",
+  "name": "99-errors",
+  "nodes": [
+    {
+      "id": "note",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -240
+      ],
+      "parameters": {
+        "content": "## כישלון בזרימה\nכל זרימה שנכשלת מגיעה לכאן. רושמים ביומן האירועים ושולחים הודעה.",
+        "width": 420,
+        "height": 150
+      }
+    },
+    {
+      "id": "when-a-workflow-fails",
+      "name": "When a workflow fails",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "send-alert",
+      "name": "Send alert",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        260,
+        -90
+      ],
+      "parameters": {
+        "fromEmail": "n8n@urban.example",
+        "toEmail": "ops@urban.example",
+        "subject": "=תקלה בזרימה {{ $json.workflow.name }}",
+        "emailFormat": "text",
+        "text": "=הזרימה {{ $json.workflow.name }} נכשלה בשלב {{ $json.execution?.lastNodeExecuted ?? \"לא ידוע\" }}.\n\n{{ $json.execution?.error?.message ?? $json.trigger?.error?.message ?? \"\" }}\n\n{{ $json.execution?.url ?? \"\" }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "urbanMailpit0000",
+          "name": "Urban Mailpit"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "write-to-event-log",
+      "name": "Write to event log",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        260,
+        90
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "insert into urban.events (source, kind, details) values ('n8n', 'workflow_failed', $1::jsonb)",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify({ workflow: $json.workflow.name, node: $json.execution?.lastNodeExecuted, message: $json.execution?.error?.message, execution: $json.execution?.id })] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "urbanPostgres000",
+          "name": "Urban Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "When a workflow fails": {
+      "main": [
+        [
+          {
+            "node": "Send alert",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Write to event log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem"
+  },
+  "active": false,
+  "pinData": {}
+}

@@ -43,4 +43,6 @@ add_filter('woocommerce_register_shop_order_post_statuses', function ($statuses)
     ];
     return $statuses;
 });
+// A rep must be able to fix the order while it is held
+add_filter('wc_order_is_editable', fn ($editable, $order) => $editable || $order->has_status('rule-hold'), 10, 2);
 add_filter('wc_order_statuses', fn ($s) => $s + ['wc-rule-hold' => 'נעצרה בבדיקה']);

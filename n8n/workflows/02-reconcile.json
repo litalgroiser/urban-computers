@@ -1,0 +1,313 @@
+{
+  "id": "urbanReconcile02",
+  "name": "02-reconcile",
+  "nodes": [
+    {
+      "id": "note",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -260
+      ],
+      "parameters": {
+        "content": "## השלמה כל 15 דקות\nשולפת הזמנות שהשתנו ומעבדת אותן שוב. כך הזמנה לא הולכת לאיבוד גם אם n8n היה כבוי.\nנקודת ההתחלה מתקדמת רק אם הכול הצליח.",
+        "width": 460,
+        "height": 190
+      }
+    },
+    {
+      "id": "every-15-minutes",
+      "name": "Every 15 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "read-starting-point",
+      "name": "Read starting point",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from urban.reconcile_start()",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "urbanPostgres000",
+          "name": "Urban Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "get-changed-orders",
+      "name": "Get changed orders",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Forwarded-Proto",
+              "value": "https"
+            }
+          ]
+        },
+        "options": {},
+        "url": "=http://shop/wp-json/wc/v3/orders?status=any&per_page=100&orderby=modified&order=asc&dates_are_gmt=true&_fields=id,date_modified_gmt&modified_after={{ $json.since }}"
+      },
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "urbanWooApi00000",
+          "name": "Urban WooCommerce API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "list-orders-once",
+      "name": "List orders once",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const changed = $input.all().map(i => i.json).filter(o => o.id);\nconst retry = ($(\"Read starting point\").first().json.retry_ids ?? []).map(Number);\nconst until = changed.at(-1)?.date_modified_gmt ?? null;\nreturn [...new Set([...changed.map(o => o.id), ...retry])].map(id => ({ json: { woo_order_id: id, until } }));"
+      }
+    },
+    {
+      "id": "process-order",
+      "name": "Process order",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "urbanProcess0000"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "woo_order_id": "={{ $json.woo_order_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "woo_order_id",
+              "displayName": "woo_order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ]
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "id": "all-succeeded-",
+      "name": "All succeeded?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $input.all().every(i => !i.json.error) && !!$(\"List orders once\").first().json.until }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "move-starting-point",
+      "name": "Move starting point",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1320,
+        -20
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select urban.reconcile_done($1)",
+        "options": {
+          "queryReplacement": "={{ [$(\"List orders once\").first().json.until] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "urbanPostgres000",
+          "name": "Urban Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "executeOnce": true
+    },
+    {
+      "id": "run-now",
+      "name": "Run now",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        180
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Every 15 minutes": {
+      "main": [
+        [
+          {
+            "node": "Read starting point",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read starting point": {
+      "main": [
+        [
+          {
+            "node": "Get changed orders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get changed orders": {
+      "main": [
+        [
+          {
+            "node": "List orders once",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List orders once": {
+      "main": [
+        [
+          {
+            "node": "Process order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process order": {
+      "main": [
+        [
+          {
+            "node": "All succeeded?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "All succeeded?": {
+      "main": [
+        [
+          {
+            "node": "Move starting point",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run now": {
+      "main": [
+        [
+          {
+            "node": "Read starting point",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "errorWorkflow": "urbanErrors00099"
+  },
+  "active": false,
+  "pinData": {}
+}

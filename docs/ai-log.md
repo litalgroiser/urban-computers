@@ -15,3 +15,8 @@
 | 2026-12-25 | 3 | Claude wrote the configurator plugin, the shop setup and 8 end-to-end shop tests. All passed. Webhooks are created paused until n8n listens in stage 4 | Claude, by the guide |
 | 2026-12-25 | 3 | Claude's first memory setting for WP-CLI had no effect in this image, so the setup stopped in the middle. Fixed with a mounted PHP ini file, also for `shop-cron` | Claude, routine fix |
 | 2026-12-25 | 3 | Claude generated an API secret longer than the 43 characters WooCommerce stores, and the save failed silently. The tests caught it. The format was fixed and setup now stops on such a failure | Claude, routine fix |
+| 2026-12-25 | 4 | Question 3, a phone order that breaks a rule: hold it and tell the rep. Claude recommended it | The owner accepted Claude's recommendation. Reason in her own words: still to be added |
+| 2026-12-25 | 4 | The owner asked why not use her paid n8n Cloud account. Decision: local n8n, because the assignment allows free tools only and the cloud cannot reach the local shop | Claude explained, the owner went with the local n8n |
+| 2026-12-25 | 4 | Intake, reconciliation and error workflows built. Checked end to end: 4 flow tests, one test with n8n switched off, 8 shop tests and 22 database tests passed | Claude, by the guide |
+| 2026-12-25 | 4 | Claude's first intake workflow failed on a signed message without an order number, most likely the test ping WooCommerce sends when a webhook is activated. Found in the error log, now ignored | Claude, routine fix |
+| 2026-12-25 | 4 | Known limit: if an order changes after lab work started, it is only written to the event log. The amount added by a fix is not checked against a payment | Open |

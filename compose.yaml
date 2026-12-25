@@ -66,7 +66,7 @@ services:
       <<: *wp-env
       HOME: /tmp
     volumes: *wp-cli-volumes
-    entrypoint: ["sh", "-c", "while true; do wp cron event run --due-now --quiet || true; sleep 15; done"]
+    entrypoint: ["sh", "-c", "while true; do wp cron event run --due-now --quiet || true; for i in 1 2 3 4; do wp action-scheduler run --hooks=woocommerce_deliver_webhook_async --quiet || true; sleep 5; done; done"]
     depends_on: [shop]
 
   n8n:

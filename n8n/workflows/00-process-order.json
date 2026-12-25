@@ -1,0 +1,475 @@
+{
+  "id": "urbanProcess0000",
+  "name": "00-process-order",
+  "nodes": [
+    {
+      "id": "note",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -260
+      ],
+      "parameters": {
+        "content": "## עיבוד הזמנה אחת\nשולף את ההזמנה המלאה מהחנות, ושולח למסד. המסד שומר, בודק את הכללים ומחליט.\nכאן רק מעדכנים סטטוס בחנות ושולחים לנציג הודעה אחת.",
+        "width": 460,
+        "height": 190
+      }
+    },
+    {
+      "id": "receive-order-number",
+      "name": "Receive order number",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "woo_order_id",
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "get-full-order",
+      "name": "Get full order",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Forwarded-Proto",
+              "value": "https"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "url": "=http://shop/wp-json/wc/v3/orders/{{ $json.woo_order_id }}"
+      },
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "urbanWooApi00000",
+          "name": "Urban WooCommerce API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "order-found-",
+      "name": "Order found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.statusCode }}",
+              "rightValue": 200,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "deleted-in-shop-",
+      "name": "Deleted in shop?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.statusCode }}",
+              "rightValue": 404,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "nothing-to-do",
+      "name": "Nothing to do",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        880,
+        140
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "shop-api-failed",
+      "name": "Shop API failed",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        880,
+        300
+      ],
+      "parameters": {
+        "errorMessage": "=WooCommerce answered {{ $json.statusCode }} for order {{ $(\"Receive order number\").item.json.woo_order_id }}"
+      }
+    },
+    {
+      "id": "save-and-validate-order",
+      "name": "Save and validate order",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        660,
+        -60
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select urban.ingest_order($1::jsonb) as r",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json.body)] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "urbanPostgres000",
+          "name": "Urban Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "shop-status-must-change-",
+      "name": "Shop status must change?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        900,
+        -160
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ !!$json.r.set_woo_status }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "update-shop-status",
+      "name": "Update shop status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1140,
+        -180
+      ],
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Forwarded-Proto",
+              "value": "https"
+            }
+          ]
+        },
+        "options": {},
+        "method": "PUT",
+        "url": "=http://shop/wp-json/wc/v3/orders/{{ $json.r.woo_order_id }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ status: $json.r.set_woo_status }) }}"
+      },
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "urbanWooApi00000",
+          "name": "Urban WooCommerce API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "tell-the-rep-",
+      "name": "Tell the rep?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        900,
+        20
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.r.notify }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "send-one-message-to-the-rep",
+      "name": "Send one message to the rep",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1140,
+        0
+      ],
+      "parameters": {
+        "fromEmail": "n8n@urban.example",
+        "toEmail": "sales@urban.example",
+        "subject": "=הזמנה {{ $json.r.order_number }} נעצרה בבדיקה",
+        "emailFormat": "text",
+        "text": "=ההזמנה של {{ $json.r.customer }} לא עברה למעבדה.\n\nמה צריך לתקן:\n{{ $json.r.issues.map(i => \"• \" + i.message).join(\"\\n\") }}\n\nתיקון ההזמנה: http://localhost:8080/wp-admin/admin.php?page=wc-orders&action=edit&id={{ $json.r.woo_order_id }}\nאחרי השמירה ההזמנה תיבדק שוב לבד.",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "urbanMailpit0000",
+          "name": "Urban Mailpit"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "mark-as-notified",
+      "name": "Mark as notified",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1380,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select urban.mark_notified($1::uuid)",
+        "options": {
+          "queryReplacement": "={{ [$(\"Save and validate order\").item.json.r.order_id] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "urbanPostgres000",
+          "name": "Urban Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "Receive order number": {
+      "main": [
+        [
+          {
+            "node": "Get full order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get full order": {
+      "main": [
+        [
+          {
+            "node": "Order found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Order found?": {
+      "main": [
+        [
+          {
+            "node": "Save and validate order",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Deleted in shop?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deleted in shop?": {
+      "main": [
+        [
+          {
+            "node": "Nothing to do",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Shop API failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save and validate order": {
+      "main": [
+        [
+          {
+            "node": "Tell the rep?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Shop status must change?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shop status must change?": {
+      "main": [
+        [
+          {
+            "node": "Update shop status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the rep?": {
+      "main": [
+        [
+          {
+            "node": "Send one message to the rep",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send one message to the rep": {
+      "main": [
+        [
+          {
+            "node": "Mark as notified",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "errorWorkflow": "urbanErrors00099"
+  },
+  "active": false,
+  "pinData": {}
+}

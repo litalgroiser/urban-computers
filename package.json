@@ -12,7 +12,9 @@
     "catalog": "node --env-file=.env scripts/load-catalog.mjs",
     "app-role": "node --env-file=.env scripts/set-app-role.mjs",
     "test:db": "node scripts/test-db.mjs",
-    "test:shop": "node --env-file=.env scripts/test-shop.mjs"
+    "test:shop": "node --env-file=.env scripts/test-shop.mjs",
+    "n8n:setup": "node --env-file=.env scripts/setup-n8n.mjs",
+    "test:flow": "node --env-file=.env scripts/test-flow.mjs"
   },
   "dependencies": {
     "pg": "^8.23.1",

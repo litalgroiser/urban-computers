@@ -99,6 +99,26 @@ class Urban_CLI
         }
     }
 
+    /**
+     * Turns the order webhooks on or off.
+     *
+     * ## OPTIONS
+     * <status>
+     * : active or paused
+     */
+    public function webhooks_status(array $args): void
+    {
+        foreach (WC_Data_Store::load('webhook')->search_webhooks(['limit' => -1]) as $id) {
+            $hook = wc_get_webhook($id);
+            if (str_starts_with($hook->get_name(), 'urban ')) {
+                $hook->set_status($args[0] === 'active' ? 'active' : 'paused');
+                $hook->set_failure_count(0);
+                $hook->save();
+            }
+        }
+        $this->status();
+    }
+
     /** Short summary, without secrets. */
     public function status(): void
     {
