@@ -12,3 +12,6 @@
 | 2026-12-25 | 2 | Migrations, catalog and mock data loaded to Supabase. A second import added nothing. Rule checks on Supabase ran in a transaction that was rolled back | Claude, by the guide |
 | 2026-12-25 | 2 | The first connection failed: Supabase uses its own certificate authority, and the pasted address still had the template brackets around the password. Claude added the public CA certificate instead of turning verification off, and the owner fixed the address | Claude and the owner |
 | 2026-12-25 | 2 | Separate limited login `urban_app` for n8n: it cannot change prices or delete orders | Claude, by the guide |
+| 2026-12-25 | 3 | Claude wrote the configurator plugin, the shop setup and 8 end-to-end shop tests. All passed. Webhooks are created paused until n8n listens in stage 4 | Claude, by the guide |
+| 2026-12-25 | 3 | Claude's first memory setting for WP-CLI had no effect in this image, so the setup stopped in the middle. Fixed with a mounted PHP ini file, also for `shop-cron` | Claude, routine fix |
+| 2026-12-25 | 3 | Claude generated an API secret longer than the 43 characters WooCommerce stores, and the save failed silently. The tests caught it. The format was fixed and setup now stops on such a failure | Claude, routine fix |

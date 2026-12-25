@@ -1,0 +1,45 @@
+#!/bin/sh
+# Sets up the whole shop through WP-CLI. Safe to run again. Run with: npm run shop:setup
+set -eu
+wp() { command wp --quiet "$@"; }
+
+if ! wp core is-installed 2>/dev/null; then
+  printf '%s\n' "$SHOP_ADMIN_PASSWORD" | wp core install --url=http://localhost:8080 --title='אורבן מחשבים' \
+    --admin_user=admin --admin_email=admin@urban.example --prompt=admin_password --skip-email >/dev/null
+fi
+
+wp plugin is-installed woocommerce || wp plugin install woocommerce
+wp plugin is-active woocommerce || wp plugin activate woocommerce
+wp theme is-installed storefront || wp theme install storefront
+wp theme is-active storefront || wp theme activate storefront
+wp language core is-installed he_IL || wp language core install he_IL
+wp site switch-language he_IL 2>/dev/null || true
+wp language plugin install woocommerce he_IL || true
+wp language theme install storefront he_IL || true
+wp plugin is-active urban-configurator || wp plugin activate urban-configurator
+
+while read -r key value; do wp option update "$key" "$value"; done <<'OPTIONS'
+timezone_string Asia/Jerusalem
+blog_public 0
+default_comment_status closed
+woocommerce_currency ILS
+woocommerce_currency_pos right_space
+woocommerce_price_num_decimals 2
+woocommerce_default_country IL
+woocommerce_calc_taxes no
+woocommerce_enable_coupons no
+woocommerce_manage_stock no
+woocommerce_enable_guest_checkout yes
+woocommerce_coming_soon no
+woocommerce_allow_tracking no
+woocommerce_show_marketplace_suggestions no
+OPTIONS
+wp option update woocommerce_onboarding_profile '{"skipped":true}' --format=json
+wp option update woocommerce_bacs_settings '{"enabled":"yes","title":"העברה בנקאית","description":"נתחיל להרכיב אחרי שהתשלום יאושר."}' --format=json
+wp option update woocommerce_cod_settings '{"enabled":"no"}' --format=json
+wp option update woocommerce_urban_test_settings '{"enabled":"yes"}' --format=json
+wp rewrite structure '/%postname%/'
+
+wp urban setup
+wp rewrite flush
+command wp urban status

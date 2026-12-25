@@ -6,10 +6,13 @@
     "node": ">=22"
   },
   "scripts": {
+    "init-env": "node scripts/init-env.mjs",
+    "shop:setup": "docker compose run --rm -T --entrypoint sh wp /setup.sh",
     "migrate": "node --env-file=.env scripts/migrate.mjs",
     "catalog": "node --env-file=.env scripts/load-catalog.mjs",
     "app-role": "node --env-file=.env scripts/set-app-role.mjs",
-    "test:db": "node scripts/test-db.mjs"
+    "test:db": "node scripts/test-db.mjs",
+    "test:shop": "node --env-file=.env scripts/test-shop.mjs"
   },
   "dependencies": {
     "pg": "^8.23.1",

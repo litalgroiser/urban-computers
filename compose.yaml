@@ -45,7 +45,17 @@ services:
     environment:
       <<: *wp-env
       HOME: /tmp
-    volumes: *wp-volumes
+      SHOP_ADMIN_PASSWORD: ${SHOP_ADMIN_PASSWORD:?missing}
+      WC_WEBHOOK_SECRET: ${WC_WEBHOOK_SECRET:?missing}
+      WC_API_KEY: ${WC_API_KEY:?missing}
+      WC_API_SECRET: ${WC_API_SECRET:?missing}
+    volumes: &wp-cli-volumes
+      - shop-data:/var/www/html
+      - ./shop/mu-plugins:/var/www/html/wp-content/mu-plugins:ro
+      - ./shop/plugins/urban-configurator:/var/www/html/wp-content/plugins/urban-configurator:ro
+      - ./rules:/var/www/rules:ro
+      - ./shop/php-cli.ini:/usr/local/etc/php/conf.d/zz-urban.ini:ro
+      - ./shop/setup.sh:/setup.sh:ro
     entrypoint: ["wp"]
     depends_on: [shop]
 
@@ -55,7 +65,7 @@ services:
     environment:
       <<: *wp-env
       HOME: /tmp
-    volumes: *wp-volumes
+    volumes: *wp-cli-volumes
     entrypoint: ["sh", "-c", "while true; do wp cron event run --due-now --quiet || true; sleep 15; done"]
     depends_on: [shop]
 
