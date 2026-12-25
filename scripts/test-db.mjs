@@ -1,0 +1,168 @@
+// Runs migrations, catalog, import and rule tests on a throwaway local Postgres. Never touches Supabase.
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import pg from 'pg';
+
+const docker = (...a) => execFileSync('docker', a, { encoding: 'utf8' }).trim();
+const id = docker('run', '-d', '--rm', '-e', 'POSTGRES_PASSWORD=test', '-p', '127.0.0.1::5432', 'postgres:17-alpine');
+let failed = 0, passed = 0;
+try {
+  const url = `postgres://postgres:test@${docker('port', id, '5432/tcp')}/postgres`;
+  const run = (script, args = [], env = {}) => execFileSync(process.execPath, [`scripts/${script}`, ...args],
+    { encoding: 'utf8', env: { ...process.env, TARGET_DB_URL: url, ...env } });
+  let db;
+  for (let i = 0; ; i++) {
+    db = new pg.Client({ connectionString: url });
+    db.on('error', () => {});
+    try { await db.connect(); break; } catch (e) { if (i > 60) throw e; await new Promise((r) => setTimeout(r, 500)); }
+  }
+  const q = async (sql, p) => (await db.query(sql, p)).rows;
+  const test = async (name, fn) => {
+    await db.query('begin');
+    try { await fn(); passed++; console.log(`ok   ${name}`); }
+    catch (e) { failed++; console.log(`FAIL ${name}\n     ${e.message}`); }
+    finally { await db.query('rollback'); }
+  };
+  let next = 1;
+  // items: [code, qty, unit price]
+  const order = async (items, { paid = true } = {}) => {
+    const total = items.reduce((s, [, n, p]) => s + n * p, 0);
+    const woo = next++;
+    const [{ id: oid }] = await q(`insert into urban.orders (woo_order_id, status, total, paid_at, is_test, created_at)
+      values ($1,$2,$3,$4,true,now()) returning id`, [woo, paid ? 'processing' : 'pending', total, paid ? new Date() : null]);
+    for (const [code, n, p] of items) await line(oid, code, n, p);
+    return { id: oid, woo, total };
+  };
+  const line = (oid, code, n, p) => q(`insert into urban.order_lines (order_id, woo_line_id, build_ref, code, qty, unit_price) values ($1,$2,'a',$3,$4,$5)`, [oid, next++, code, n, p]);
+  const process_ = async (o) => (await q('select urban.process_order($1) as r', [o.id]))[0].r;
+  const codes = (r) => r.issues.map((i) => i.code).sort();
+  const builds = async (o) => Number((await q('select count(*) as n from urban.builds where order_id = $1', [o.id]))[0].n);
+  const steps = (o) => q('select s.* from urban.build_steps s join urban.builds b on b.id = s.build_id where b.order_id = $1 order by b.seq, s.position', [o.id]);
+  const refused = async (sql, p, detail) => {
+    await db.query('savepoint s');
+    await assert.rejects(db.query(sql, p), (e) => { if (detail) assert.equal(e.detail, detail); return true; });
+    await db.query('rollback to s');
+  };
+  const advance = 'select urban.advance_step($1)';
+  const OFFICE = ['BASE-OFFICE', 1, 2800], GAMING = ['BASE-GAMING', 1, 5900];
+
+  run('migrate.mjs');
+  assert.match(run('migrate.mjs'), /0 applied/);
+  run('load-catalog.mjs');
+  assert.match(run('load-catalog.mjs'), / 0 new prices/);
+  console.log('ok   migrations and catalog can run twice');
+
+  await test('1 office + RAM is released', async () => {
+    const o = await order([OFFICE, ['RAM-16', 1, 350]]); assert.equal(o.total, 3150);
+    assert.equal((await process_(o)).result, 'released'); assert.equal(await builds(o), 1);
+    assert.deepEqual((await steps(o)).map((s) => s.step), ['order_parts', 'assemble', 'test', 'ship']);
+    assert.equal((await process_(o)).builds_created, 0);
+  });
+  await test('2+3 GPU without PSU is held, then released after the fix', async () => {
+    const o = await order([OFFICE, ['GPU-MID', 1, 1900]]); assert.equal(o.total, 4700);
+    const r = await process_(o); assert.equal(r.result, 'held'); assert.deepEqual(codes(r), ['GPU_NEEDS_PSU']); assert.equal(await builds(o), 0);
+    assert.equal((await process_(o)).new_issues, 0);
+    await line(o.id, 'PSU-750', 1, 450);
+    assert.equal((await process_(o)).result, 'released'); assert.equal(await builds(o), 1);
+  });
+  await test('4 twenty computers with install and no license', async () => {
+    const o = await order([['BASE-OFFICE', 20, 2800], ['INSTALL', 20, 250]]); assert.equal(o.total, 61000);
+    const r = await process_(o); assert.deepEqual(codes(r), ['INSTALL_NEEDS_WINDOWS']); assert.equal(await builds(o), 0);
+    await line(o.id, 'WIN-LIC', 20, 590); await process_(o); assert.equal(await builds(o), 20);
+    assert.equal((await steps(o)).length, 100);
+  });
+  await test('5 gaming with warranty is valid', async () => {
+    const o = await order([GAMING, ['GPU-HIGH', 1, 2200], ['COOL-LIQ', 1, 600], ['WARRANTY-3Y', 1, 870]]); assert.equal(o.total, 9570);
+    assert.equal((await process_(o)).result, 'released');
+  });
+  await test('6 RAM limits: office 3 yes 4 no, gaming 6 yes 7 no', async () => {
+    for (const [base, n, ok] of [[OFFICE, 3, true], [OFFICE, 4, false], [GAMING, 6, true], [GAMING, 7, false]])
+      assert.deepEqual(codes(await process_(await order([base, ['RAM-16', n, 350]]))), ok ? [] : ['RAM_LIMIT']);
+  });
+  await test('all issues are returned together', async () => {
+    const r = await process_(await order([OFFICE, ['GPU-MID', 1, 1900], ['INSTALL', 1, 250], ['COOL-LIQ', 1, 600], ['RAM-16', 4, 300], ['XYZ', 1, 1]]));
+    assert.deepEqual(codes(r), ['GAMING_ONLY', 'GPU_NEEDS_PSU', 'INSTALL_NEEDS_WINDOWS', 'PRICE_MISMATCH', 'RAM_LIMIT', 'UNKNOWN_COMPONENT']);
+  });
+  await test('included parts, base count, quantity and empty order', async () => {
+    assert.deepEqual(codes(await process_(await order([GAMING, ['GPU-MID', 1, 1900]]))), ['ALREADY_INCLUDED']);
+    assert.deepEqual(codes(await process_(await order([OFFICE, GAMING]))), ['BASE_COUNT']);
+    assert.deepEqual(codes(await process_(await order([['RAM-16', 1, 350]]))), ['BASE_COUNT']);
+    assert.deepEqual(codes(await process_(await order([['BASE-OFFICE', 2, 2800], ['SSD-1TB', 1, 300]]))), ['QTY_MISMATCH']);
+    assert.deepEqual(codes(await process_(await order([]))), ['BASE_COUNT']);
+  });
+  await test('unpaid order does not reach the lab', async () => {
+    const o = await order([OFFICE], { paid: false });
+    assert.equal((await process_(o)).result, 'waiting_payment'); assert.equal(await builds(o), 0);
+  });
+  await test('advance_step refuses skipping, missing parts and repeats', async () => {
+    const o = await order([OFFICE]); await process_(o); const s = await steps(o);
+    await refused(advance, [s[1].id], 'STEP_SKIPPED');
+    await q(advance, [s[0].id]); await refused(advance, [s[0].id], 'ALREADY_DONE');
+    await refused(advance, [s[1].id], 'PARTS_MISSING');
+    await q(`update urban.build_parts set status = 'arrived' where build_id = $1`, [s[0].build_id]);
+    for (const x of s.slice(1)) await q(advance, [x.id]);
+    assert.equal((await q('select status from urban.builds where order_id = $1', [o.id]))[0].status, 'shipped');
+  });
+  const refund = (o, rid, amount, lines = '[]') => q('select urban.apply_refund($1,$2,$3,now(),$4) as r', [rid, o.woo, amount, lines]);
+  await test('7 full refund reopens the deal and freezes the lab, once', async () => {
+    const o = await order([OFFICE]); await process_(o); const s = await steps(o);
+    assert.equal((await refund(o, 1, o.total))[0].r.result, 'full'); assert.equal((await refund(o, 1, o.total))[0].r.result, 'duplicate');
+    const [r] = await q('select status, deal_status, hold_reason from urban.orders where id = $1', [o.id]);
+    assert.deepEqual(r, { status: 'refunded', deal_status: 'open', hold_reason: 'refund' });
+    await refused(advance, [s[0].id], 'ORDER_FROZEN'); assert.equal((await process_(o)).result, 'refund_hold');
+  });
+  await test('14 failure inside apply_refund changes nothing', async () => {
+    const o = await order([OFFICE]); await process_(o);
+    await refused('select urban.apply_refund(2,$1,100,now(),$2)', [o.woo, '[{"woo_line_id":999999,"qty":1,"amount":100}]']);
+    await refused('select urban.apply_refund(3,$1,99999,now())', [o.woo]);
+    assert.equal((await q('select count(*)::int as n from urban.refunds where order_id = $1', [o.id]))[0].n, 0);
+    assert.equal((await q('select hold_reason from urban.orders where id = $1', [o.id]))[0].hold_reason, null);
+  });
+  await test('10 a price rise does not affect an older order', async () => {
+    const o = await order([OFFICE, ['RAM-16', 1, 350]]); await q(`update urban.orders set created_at = now() - interval '1 day' where id = $1`, [o.id]);
+    await q(`insert into urban.component_prices values ('RAM-16', now(), 400)`);
+    assert.equal((await process_(o)).result, 'released');
+    assert.deepEqual(codes(await process_(await order([OFFICE, ['RAM-16', 1, 350]]))), ['PRICE_MISMATCH']);
+  });
+  await test('phone formats give one number', async () => {
+    const [r] = await q(`select array(select distinct urban.normalize_phone(p) from unnest(array['050-1234567','+972 50 1234567','501234567','00972501234567']) p) as a,
+      urban.normalize_phone('123') as bad, urban.normalize_phone('03-1234567') as land`);
+    assert.deepEqual(r, { a: ['+972501234567'], bad: null, land: '+97231234567' });
+  });
+  await test('service role works through functions but cannot change prices', async () => {
+    const o = await order([OFFICE]); await q('set local role urban_app');
+    assert.equal((await process_(o)).result, 'released'); await refund(o, 9, o.total);
+    await refused(`update urban.component_prices set price = 1`); await refused('delete from urban.orders'); await refused('select * from urban.schema_migrations');
+    await q('reset role');
+    assert.equal((await q(`select count(*)::int as n from pg_tables where schemaname = 'urban' and not rowsecurity`))[0].n, 0);
+  });
+
+  // Import: these commit, on the throwaway database only
+  const counts = async () => (await q(`select (select count(*)::int from urban.customers) c, (select count(*)::int from urban.opportunities) o,
+    (select count(*)::int from urban.staging_rows) s, (select count(*)::int from urban.customer_matches) m`))[0];
+  const check = async (name, fn) => { try { await fn(); passed++; console.log(`ok   ${name}`); } catch (e) { failed++; console.log(`FAIL ${name}\n     ${e.message}`); } };
+  run('make-mock.mjs');
+  const load = (...a) => JSON.parse(run('import.mjs', a));
+  const mock = ['data/mock/urban-mock.xlsx', '--source', 'mock'];
+  await check('dry run saves nothing', async () => { load(...mock, '--dry-run'); assert.deepEqual(await counts(), { c: 0, o: 0, s: 0, m: 0 }); });
+  await check('import keeps all 150 rows, and a second load adds none', async () => {
+    const a = load(...mock); console.log(JSON.stringify(a, null, 1)); const before = await counts();
+    assert.equal(before.s, 150); assert.equal(before.m, 1); assert.equal(before.c, a.new_customers);
+    for (const s of Object.values(a.sheets)) assert.equal(s.read, s.loaded + s.merged + s.pending);
+    const b = load(...mock); assert.equal(b.new_customers + b.new_opportunities, 0); assert.deepEqual(await counts(), before);
+  });
+  await check('renamed workbook loads by changing the mapping only', async () => {
+    const before = await counts();
+    const r = load('data/mock/urban-mock-renamed.xlsx', '--source', 'mock', '--mapping', 'tests/fixtures/mapping-renamed.json');
+    assert.equal(r.new_customers + r.new_opportunities, 0); assert.match(r.notes.join(), /Notes/);
+    const after = await counts(); assert.equal(after.c, before.c); assert.equal(after.o, before.o); assert.equal(after.s, before.s + 150);
+  });
+  await db.end();
+} catch (e) {
+  failed++; console.error(e.stderr || e);
+} finally {
+  docker('stop', '-t', '1', id);
+}
+console.log(`${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

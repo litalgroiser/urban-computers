@@ -1,0 +1,126 @@
+{
+  "statusValues": {
+    "חדש": "new",
+    "new": "new",
+    "פתוח": "in_progress",
+    "בטיפול": "in_progress",
+    "נסגר": "won",
+    "סגור-זכייה": "won",
+    "won": "won",
+    "אבוד": "lost",
+    "לא רלוונטי": "lost"
+  },
+  "sheets": {
+    "customers": {
+      "sheet": "לקוחות",
+      "fields": {
+        "key": {
+          "column": "מספר לקוח",
+          "type": "text",
+          "required": true
+        },
+        "name": {
+          "column": "שם",
+          "type": "text",
+          "required": true
+        },
+        "company": {
+          "column": "חברה",
+          "type": "text"
+        },
+        "phone": {
+          "column": "טלפון",
+          "type": "phone"
+        },
+        "email": {
+          "column": "מייל",
+          "type": "email"
+        },
+        "owner": {
+          "column": "נציג",
+          "type": "text"
+        },
+        "date": {
+          "column": "תאריך הצטרפות",
+          "type": "date"
+        }
+      }
+    },
+    "leads": {
+      "sheet": "לידים",
+      "fields": {
+        "key": {
+          "column": "מספר ליד",
+          "type": "text",
+          "required": true
+        },
+        "name": {
+          "column": "שם",
+          "type": "text",
+          "required": true
+        },
+        "phone": {
+          "column": "טלפון",
+          "type": "phone"
+        },
+        "email": {
+          "column": "מייל",
+          "type": "email"
+        },
+        "status": {
+          "column": "סטטוס",
+          "type": "status",
+          "required": true
+        },
+        "owner": {
+          "column": "נציג",
+          "type": "text"
+        },
+        "date": {
+          "column": "תאריך",
+          "type": "date"
+        }
+      }
+    },
+    "opportunities": {
+      "sheet": "הזדמנויות",
+      "fields": {
+        "key": {
+          "column": "מספר",
+          "type": "text",
+          "required": true
+        },
+        "name": {
+          "column": "לקוח",
+          "type": "text",
+          "required": true
+        },
+        "phone": {
+          "column": "טלפון",
+          "type": "phone"
+        },
+        "title": {
+          "column": "מוצר",
+          "type": "text"
+        },
+        "amount": {
+          "column": "סכום",
+          "type": "amount"
+        },
+        "status": {
+          "column": "סטטוס",
+          "type": "status",
+          "required": true
+        },
+        "owner": {
+          "column": "נציג",
+          "type": "text"
+        },
+        "date": {
+          "column": "תאריך פתיחה",
+          "type": "date"
+        }
+      }
+    }
+  }
+}

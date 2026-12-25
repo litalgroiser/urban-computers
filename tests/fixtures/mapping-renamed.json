@@ -1,0 +1,126 @@
+{
+  "statusValues": {
+    "חדש": "new",
+    "new": "new",
+    "פתוח": "in_progress",
+    "בטיפול": "in_progress",
+    "נסגר": "won",
+    "סגור-זכייה": "won",
+    "won": "won",
+    "אבוד": "lost",
+    "לא רלוונטי": "lost"
+  },
+  "sheets": {
+    "customers": {
+      "sheet": "Customers",
+      "fields": {
+        "key": {
+          "column": "ID",
+          "type": "text",
+          "required": true
+        },
+        "name": {
+          "column": "Full name",
+          "type": "text",
+          "required": true
+        },
+        "company": {
+          "column": "Company",
+          "type": "text"
+        },
+        "phone": {
+          "column": "Mobile",
+          "type": "phone"
+        },
+        "email": {
+          "column": "E-mail",
+          "type": "email"
+        },
+        "owner": {
+          "column": "Owner",
+          "type": "text"
+        },
+        "date": {
+          "column": "Joined",
+          "type": "date"
+        }
+      }
+    },
+    "leads": {
+      "sheet": "Leads",
+      "fields": {
+        "key": {
+          "column": "ID",
+          "type": "text",
+          "required": true
+        },
+        "name": {
+          "column": "Contact",
+          "type": "text",
+          "required": true
+        },
+        "phone": {
+          "column": "Mobile",
+          "type": "phone"
+        },
+        "email": {
+          "column": "E-mail",
+          "type": "email"
+        },
+        "status": {
+          "column": "Stage",
+          "type": "status",
+          "required": true
+        },
+        "owner": {
+          "column": "Owner",
+          "type": "text"
+        },
+        "date": {
+          "column": "Created",
+          "type": "date"
+        }
+      }
+    },
+    "opportunities": {
+      "sheet": "Deals",
+      "fields": {
+        "key": {
+          "column": "ID",
+          "type": "text",
+          "required": true
+        },
+        "name": {
+          "column": "Client",
+          "type": "text",
+          "required": true
+        },
+        "phone": {
+          "column": "Mobile",
+          "type": "phone"
+        },
+        "title": {
+          "column": "Product",
+          "type": "text"
+        },
+        "amount": {
+          "column": "Value",
+          "type": "amount"
+        },
+        "status": {
+          "column": "Stage",
+          "type": "status",
+          "required": true
+        },
+        "owner": {
+          "column": "Owner",
+          "type": "text"
+        },
+        "date": {
+          "column": "Opened",
+          "type": "date"
+        }
+      }
+    }
+  }
+}

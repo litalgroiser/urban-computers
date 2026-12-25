@@ -1,0 +1,18 @@
+{
+  "name": "urban-computers",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "migrate": "node --env-file=.env scripts/migrate.mjs",
+    "catalog": "node --env-file=.env scripts/load-catalog.mjs",
+    "test:db": "node scripts/test-db.mjs"
+  },
+  "dependencies": {
+    "pg": "^8.23.1",
+    "read-excel-file": "^9.3.32",
+    "write-excel-file": "^4.1.23"
+  }
+}
