@@ -118,6 +118,28 @@ try {
       const parts = (await db.query('select p.code from urban.build_parts p join urban.builds b on b.id = p.build_id where b.order_id = $1', [held.id])).rows.map((p) => p.code);
       assert.deepEqual(parts, ['BASE-OFFICE']);
     }),
+    test('morning report: the mail to Ron shows the money, the refund and the frozen order of yesterday', async () => {
+      const o = await repOrder([['BASE-OFFICE', 1], ['RAM-16', 1]]); await wait('released', async () => (await row(o.id))?.builds === 1);
+      const ram = o.line_items.find((l) => l.sku === 'RAM-16');
+      await api('POST', `orders/${o.id}/refunds`, { amount: '350', api_refund: false, line_items: [{ id: ram.id, quantity: 1, refund_total: 350 }] });
+      const r = await wait('frozen', async () => { const x = await row(o.id); return x.hold_reason === 'refund' && x; });
+      await new Promise((d) => setTimeout(d, 5000)); // let the last shop message pass
+      const sent = async () => (await (await fetch(`${MAIL}/search?query=${encodeURIComponent('to:ron@urban.example')}`)).json()).messages;
+      const old = new Set((await sent()).map((m) => m.ID));
+      try {
+        // For a moment this order looks real and one day old, because test orders are kept out of the report
+        await db.query("update urban.orders set is_test = false, paid_at = now() - interval '1 day' where id = $1", [r.id]);
+        await db.query("update urban.refunds set refunded_at = now() - interval '1 day' where order_id = $1", [r.id]);
+        const expected = (await db.query("select urban.morning_report((now() at time zone 'Asia/Jerusalem')::date - 1) as r")).rows[0].r;
+        const ran = await run('compose', 'exec', '-T', '-e', 'N8N_RUNNERS_BROKER_PORT=5691', 'n8n', 'n8n', 'execute', '--id=urbanMorning0005'); assert.equal(ran.code, 0, ran.err.slice(-300));
+        const [mail] = await wait('report mail', async () => { const m = (await sent()).filter((x) => !old.has(x.ID)); return m.length && m; });
+        const body = await (await fetch(`${MAIL}/message/${mail.ID}`)).json();
+        const nis = (n) => `${Number(n).toLocaleString('he-IL')} ₪`;
+        for (const part of [nis(expected.net), nis(expected.money_in), nis(expected.refunded), o.number, 'אורית', 'תוספת זיכרון 16GB']) assert.ok(body.HTML.includes(part), `missing in the mail: ${part}`);
+        assert.ok(expected.money_in >= 3150 && expected.refunded >= 350);
+        await fetch(`${MAIL}/messages`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ IDs: [mail.ID] }) });
+      } finally { await db.query('update urban.orders set is_test = true where id = $1', [r.id]); }
+    }),
   ]);
 
   else await test('n8n is off during an order, the 15 minute check recovers it', async () => {

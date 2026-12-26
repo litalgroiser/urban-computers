@@ -1,5 +1,5 @@
 // Loads credentials and workflows into the local n8n and publishes them. Secrets go from .env through stdin and are never printed.
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 
 const env = (name) => { if (!process.env[name]) throw new Error(`${name} is missing in .env`); return process.env[name]; };
@@ -17,20 +17,29 @@ const credentials = [
   { id: 'urbanCrmApi00000', name: 'Urban CRM API', type: 'httpHeaderAuth', data: { name: 'X-Api-Key', value: env('CRM_API_TOKEN') } },
   { id: 'urbanMailpit0000', name: 'Urban Mailpit', type: 'smtp', data: { user: '', password: '', host: 'mail', port: 1025, secure: false, disableStartTls: true } },
 ];
+// Optional: without this key everything works except 06-email-to-draft, which shows its "not available" page.
+// n8n does not publish a workflow whose credential does not exist, so a placeholder is stored.
+credentials.push({ id: 'urbanGeminiKey00', name: 'Urban Gemini key', type: 'httpHeaderAuth', data: { name: 'x-goog-api-key', value: process.env.GEMINI_API_KEY || 'missing' } });
+if (!process.env.GEMINI_API_KEY) console.log('GEMINI_API_KEY is missing, so 06-email-to-draft cannot read mails yet');
 n8n(['import:credentials', '--input=/dev/stdin'], JSON.stringify(credentials));
 const files = fs.readdirSync('n8n/workflows').filter((f) => f.endsWith('.json')).sort();
 const workflows = files.map((f) => JSON.parse(fs.readFileSync(`n8n/workflows/${f}`, 'utf8')));
 n8n(['import:workflow', '--input=/dev/stdin'], JSON.stringify(workflows));
-// n8n publishes a workflow only after everything it points at
+// n8n publishes a workflow only after everything it points at. Up to three at a time, because each command starts slowly.
+const publish = (w) => new Promise((done, fail) => {
+  const p = spawn('docker', ['compose', 'exec', '-T', 'n8n', 'n8n', 'publish:workflow', `--id=${w.id}`]);
+  let out = '';
+  for (const s of [p.stdout, p.stderr]) s.on('data', (d) => { out += d; });
+  p.on('close', (code) => (code === 0 ? done() : fail(new Error(`publishing ${w.name} failed: ${out.slice(-600)}`))));
+});
+const targets = (w) => [w.settings.errorWorkflow, ...w.nodes.map((n) => n.parameters.workflowId?.value)].filter(Boolean);
 const published = new Set();
-const publish = (w) => {
-  if (published.has(w.id)) return;
-  published.add(w.id);
-  const targets = [w.settings.errorWorkflow, ...w.nodes.map((n) => n.parameters.workflowId?.value)];
-  workflows.filter((x) => targets.includes(x.id)).forEach(publish);
-  n8n(['publish:workflow', `--id=${w.id}`]);
-};
-workflows.forEach(publish);
+while (published.size < workflows.length) {
+  const ready = workflows.filter((w) => !published.has(w.id) && targets(w).every((t) => published.has(t))).slice(0, 3);
+  if (!ready.length) throw new Error('a workflow points at a missing or circular workflow');
+  await Promise.all(ready.map(publish));
+  ready.forEach((w) => published.add(w.id));
+}
 spawnSync('docker', ['compose', 'restart', '-t', '5', 'n8n'], { stdio: 'ignore' });
 for (let i = 0; ; i++) {
   try { if ((await fetch('http://127.0.0.1:5678/healthz/readiness')).ok) break; } catch { /* still starting */ }

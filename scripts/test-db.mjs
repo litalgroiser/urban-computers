@@ -247,6 +247,51 @@ try {
     await ingest(woo(7002, [OFFICE, ['INSTALL', 1, 250]])); assert.match((await q('select * from urban.lab_held_orders'))[0].issues, /Windows/); assert.ok(a);
   });
 
+  await test('morning report: money of the day, refunds of the day, Israel midnight, frozen and stuck', async () => {
+    await q('set local role urban_app');
+    const paidAt = (t) => ({ date_paid_gmt: t, created_via: 'checkout' });
+    const report = async (day) => (await q('select urban.morning_report($1, true) as r', [day]))[0].r;
+    await ingest(woo(8001, [OFFICE, ['RAM-16', 1, 350]], paidAt('2026-12-20T21:59:00'))); // 23:59 in Israel
+    await ingest(woo(8002, [GAMING, ['RAM-16', 2, 350]], paidAt('2026-12-20T22:01:00'))); // 00:01 the next day
+    await ingest(woo(8003, [OFFICE, ['GPU-MID', 1, 1900]], paidAt('2026-12-20T12:00:00'))); // held, but the money came in
+    await ingestRefund(8001, refundJson(81, 350, [[800101, 1, 350]])); // refunded on the 21st
+    const a = await report('2026-12-20'), b = await report('2026-12-21');
+    assert.deepEqual([a.money_in, a.orders, a.refunded, a.net, a.unassigned], [7850, 2, 0, 7850, 0]);
+    assert.deepEqual([b.money_in, b.orders, b.refunded, b.net, b.unassigned], [6600, 1, 350, 6250, 0]);
+    const ram = b.items.find((i) => i.code === 'RAM-16'); assert.deepEqual([ram.sold_qty, ram.sold, ram.refunded, ram.net], [2, 700, 350, 350]);
+    assert.deepEqual(b.frozen.map((f) => f.order_number).sort(), ['8001', '8003']); assert.match(JSON.stringify(b.frozen), /750W/);
+    await q("update urban.build_steps s set started_at = now() - interval '30 hours' from urban.builds b join urban.orders o on o.id = b.order_id where b.id = s.build_id and s.position = 1 and o.woo_order_id = 8002");
+    assert.deepEqual((await report('2026-12-20')).stuck.map((s) => [s.order_number, s.hours]), [['8002', 30]]);
+    await ingestRefund(8002, refundJson(82, 100)); assert.equal((await report('2026-12-21')).unassigned, -100); // a sum with no part
+    assert.equal((await q("select urban.morning_report('2026-12-20') as r"))[0].r.orders, 0); // test orders stay out of the real report
+    // The mail itself, using the code that runs in n8n
+    const code = JSON.parse(fs.readFileSync('n8n/workflows/05-morning-report.json', 'utf8')).nodes.find((x) => x.name === 'Write the mail').parameters.jsCode;
+    const c = await report('2026-12-21'); c.frozen[0].customer = '<img src=x>';
+    const mail = new Function('$input', code)({ first: () => ({ json: { report: c } }) })[0].json;
+    assert.match(mail.subject, /21\.12\.2026: 6,150 ₪/); assert.match(mail.html, /6,600 ₪/); assert.equal(mail.html.includes('<img'), false);
+  });
+  await test('10 a price rise does not change the report of yesterday', async () => {
+    await ingest(woo(8101, [OFFICE, ['RAM-16', 1, 350]])); const get = async () => (await q("select urban.morning_report('2026-12-20', true) as r"))[0].r;
+    const before = await get(); await q("insert into urban.component_prices values ('RAM-16', '2026-12-20', 400)"); assert.deepEqual(await get(), before); assert.equal(before.net, 3150);
+  });
+  await test('morning report: claimed once, a failed send is claimed again', async () => {
+    await q('set local role urban_app'); const claim = async () => (await q('select * from urban.morning_report_claim()')).length;
+    assert.equal(await claim(), 1); assert.equal(await claim(), 0);
+    await q("update urban.morning_reports set claimed_at = now() - interval '1 hour'"); assert.equal(await claim(), 1);
+    await q("update urban.morning_reports set sent_at = now(), claimed_at = now() - interval '1 hour'"); assert.equal(await claim(), 0);
+  });
+
+  await test('email draft: priced and checked by the real rules, and nothing is saved', async () => {
+    await q('set local role urban_app');
+    const check = async (...computers) => (await q('select urban.check_draft($1::jsonb) as r', [JSON.stringify({ computers })]))[0].r;
+    const c = (base, quantity, ...parts) => ({ base, quantity, parts: parts.map(([code, n = 1]) => ({ code, quantity: n })) });
+    const good = await check(c('BASE-GAMING', 1, ['GPU-HIGH'], ['COOL-LIQ'], ['WARRANTY-3Y'])); assert.deepEqual([good.total, good.issues], [9570, []]);
+    assert.deepEqual((await check(c('BASE-OFFICE', 3, ['WARRANTY-3Y'], ['RAM-16', 2]), c('BASE-GAMING', 1))).issues, []);
+    assert.match((await check(c('BASE-OFFICE', 1, ['GPU-MID']))).issues.join(), /750W/); assert.match((await check(c('BASE-OFFICE', 1, ['HACK']))).issues.join(), /HACK/);
+    assert.match((await check(c('BASE-OFFICE', 1, ['RAM-16', 4]))).issues.join(), /64GB/); assert.equal((await check()).issues.length, 1);
+    assert.deepEqual([await n('orders'), await n('order_lines'), await n('outbox'), await n('events')], [0, 0, 0, 0]);
+  });
+
   // Import: these commit, on the throwaway database only
   const counts = async () => (await q(`select (select count(*)::int from urban.customers) c, (select count(*)::int from urban.opportunities) o,
     (select count(*)::int from urban.staging_rows) s, (select count(*)::int from urban.customer_matches) m`))[0];
