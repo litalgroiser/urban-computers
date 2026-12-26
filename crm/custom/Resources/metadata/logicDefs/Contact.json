@@ -1,0 +1,64 @@
+{
+  "fields": {
+    "cUrbanId": {
+      "readOnly": {
+        "conditionGroup": [
+          {
+            "type": "isNotEmpty",
+            "attribute": "id"
+          }
+        ]
+      }
+    },
+    "cUrbanStatus": {
+      "readOnly": {
+        "conditionGroup": [
+          {
+            "type": "isNotEmpty",
+            "attribute": "id"
+          }
+        ]
+      }
+    },
+    "cUrbanWarning": {
+      "readOnly": {
+        "conditionGroup": [
+          {
+            "type": "isNotEmpty",
+            "attribute": "id"
+          }
+        ]
+      }
+    },
+    "cUrbanCheck": {
+      "readOnly": {
+        "conditionGroup": [
+          {
+            "type": "isNotEmpty",
+            "attribute": "id"
+          }
+        ]
+      }
+    },
+    "cUrbanTotal": {
+      "readOnly": {
+        "conditionGroup": [
+          {
+            "type": "isNotEmpty",
+            "attribute": "id"
+          }
+        ]
+      }
+    },
+    "cUrbanPurchases": {
+      "readOnly": {
+        "conditionGroup": [
+          {
+            "type": "isNotEmpty",
+            "attribute": "id"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,51 @@
+[
+  {
+    "label": "",
+    "rows": [
+      [
+        {
+          "name": "cUrbanStatus"
+        },
+        {
+          "name": "cUrbanWarning"
+        }
+      ],
+      [
+        {
+          "name": "name"
+        },
+        {
+          "name": "assignedUser"
+        }
+      ],
+      [
+        {
+          "name": "phoneNumber"
+        },
+        {
+          "name": "emailAddress"
+        }
+      ],
+      [
+        {
+          "name": "cUrbanTotal"
+        },
+        {
+          "name": "cUrbanCheck"
+        }
+      ],
+      [
+        {
+          "name": "cUrbanPurchases",
+          "fullWidth": true
+        }
+      ],
+      [
+        {
+          "name": "description",
+          "fullWidth": true
+        }
+      ]
+    ]
+  }
+]

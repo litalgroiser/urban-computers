@@ -1,0 +1,53 @@
+// Sets up EspoCRM: Urban fields and layouts, shekels, reps and a limited API user. Safe to run again. Prints no secrets.
+import fs from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { connect } from './lib/db.mjs';
+
+const REPS = [['dana', 'דנה'], ['rep-a', 'נציג דמה א'], ['rep-b', 'נציג דמה ב']];
+const auth = Buffer.from(`admin:${process.env.CRM_ADMIN_PASSWORD}`).toString('base64');
+const crm = async (method, path, body) => {
+  const r = await fetch(`http://127.0.0.1:8081/api/v1/${path}`, { method, body: body && JSON.stringify(body), headers: { 'Espo-Authorization': auth, 'content-type': 'application/json' } });
+  if (!r.ok) throw new Error(`CRM ${method} ${path.split('?')[0]}: ${r.status} ${r.headers.get('x-status-reason') ?? ''}`);
+  return r.json();
+};
+const run = (args, input) => {
+  const r = spawnSync('docker', ['compose', 'exec', '-T', ...args], { input });
+  if (r.status !== 0) throw new Error(`${args.join(' ')}: ${r.stderr}${r.stdout}`);
+};
+const findOrCreate = async (entity, field, value, body) =>
+  (await crm('GET', `${entity}?maxSize=1&where[0][type]=equals&where[0][attribute]=${field}&where[0][value]=${encodeURIComponent(value)}`)).list[0]
+  ?? crm('POST', entity, { [field]: value, ...body });
+
+const tar = spawnSync('tar', ['-cf', '-', '-C', 'crm/custom', 'Resources'], { maxBuffer: 1e7 });
+if (tar.status !== 0) throw new Error(`tar failed: ${tar.stderr}`);
+run(['-u', 'www-data', 'crm', 'sh', '-c', 'mkdir -p custom/Espo/Custom && tar -xf - -C custom/Espo/Custom'], tar.stdout);
+run(['-u', 'www-data', 'crm', 'php', 'command.php', 'rebuild']);
+
+await crm('PUT', 'Settings', { currencyList: ['ILS'], defaultCurrency: 'ILS', baseCurrency: 'ILS', timeZone: 'Asia/Jerusalem', dateFormat: 'DD/MM/YYYY',
+  timeFormat: 'HH:mm', phoneNumberPreferredCountryList: ['il'], applicationName: 'אורבן מחשבים' });
+
+const full = { create: 'yes', read: 'all', edit: 'all', delete: 'no', stream: 'no' };
+// Reads users only so that it can assign a customer to a rep
+const permissions = { assignmentPermission: 'all', userPermission: 'all',
+  data: { Contact: full, Opportunity: full, Lead: full, Task: full, User: { read: 'all', edit: 'no' }, Account: false } };
+const role = await findOrCreate('Role', 'name', 'Urban integration', permissions);
+await crm('PUT', `Role/${role.id}`, permissions);
+const reps = [];
+for (const [userName, lastName] of REPS) {
+  const user = await findOrCreate('User', 'userName', userName, { lastName, type: 'regular', isActive: true, password: `${randomBytes(18).toString('base64url')}aA1!`, sendAccessInfo: false });
+  reps.push([lastName, user.id]);
+}
+let api = await findOrCreate('User', 'userName', 'urban-n8n', { lastName: 'n8n', type: 'api', isActive: true, authMethod: 'ApiKey', rolesIds: [role.id] });
+api = await crm('GET', `User/${api.id}`);
+if (!api.apiKey) throw new Error('EspoCRM did not return an API key');
+const env = fs.readFileSync('.env', 'utf8');
+const line = `CRM_API_TOKEN=${api.apiKey}`;
+fs.writeFileSync('.env', /^CRM_API_TOKEN=.*$/m.test(env) ? env.replace(/^CRM_API_TOKEN=.*$/m, line) : `${env.replace(/\n*$/, '\n')}${line}\n`);
+
+const test = await fetch('http://127.0.0.1:8081/api/v1/Contact?maxSize=1', { headers: { 'X-Api-Key': api.apiKey } });
+const denied = await fetch('http://127.0.0.1:8081/api/v1/Role?maxSize=1', { headers: { 'X-Api-Key': api.apiKey } });
+const db = await connect();
+for (const r of reps) await db.query('insert into urban.reps values ($1,$2) on conflict (name) do update set crm_user_id = excluded.crm_user_id', r);
+await db.end();
+console.log(`crm: ${reps.length} reps, API user reads contacts: ${test.status}, reads roles: ${denied.status}`);

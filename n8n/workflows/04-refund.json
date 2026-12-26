@@ -1,0 +1,217 @@
+{
+  "id": "urbanRefund00004",
+  "name": "04-refund",
+  "nodes": [
+    {
+      "id": "note",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -280
+      ],
+      "parameters": {
+        "content": "## החזר\nשולפים את ההחזרים של ההזמנה. המסד מעדכן החזר, עסקה ומעבדה יחד.\nהחזר מלא פותח את העסקה ועוצר את המעבדה. החזר חלקי עוצר עד שאורית משחררת במסך ההזמנה.",
+        "width": 480,
+        "height": 200
+      }
+    },
+    {
+      "id": "receive-order-number",
+      "name": "Receive order number",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "woo_order_id",
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "get-refunds",
+      "name": "Get refunds",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "url": "=http://shop/wp-json/wc/v3/orders/{{ $json.woo_order_id }}/refunds?per_page=100&order=asc",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Forwarded-Proto",
+              "value": "https"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "urbanWooApi00000",
+          "name": "Urban WooCommerce API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "apply-refund",
+      "name": "Apply refund",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select urban.ingest_refund($1::bigint, $2::jsonb) as r",
+        "options": {
+          "queryReplacement": "={{ [$(\"Receive order number\").first().json.woo_order_id, JSON.stringify($json)] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "urbanPostgres000",
+          "name": "Urban Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "new-refund-",
+      "name": "New refund?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.r.result !== \"duplicate\" }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "tell-lab-and-finance",
+      "name": "Tell lab and finance",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        -20
+      ],
+      "parameters": {
+        "fromEmail": "n8n@urban.example",
+        "toEmail": "shiran@urban.example, orit@urban.example",
+        "subject": "={{ $json.r.result === \"full\" ? \"החזר מלא\" : \"החזר חלקי\" }} בהזמנה {{ $json.r.order_number }}",
+        "emailFormat": "text",
+        "text": "={{ $json.r.result === \"full\" ? \"הלקוח קיבל החזר מלא של \" + $json.r.amount + \" ₪. העסקה נפתחה מחדש והעבודה במעבדה נעצרה.\" : \"הלקוח קיבל החזר חלקי של \" + $json.r.amount + \" ₪. המעבדה עוצרת עד להחלטה של אורית.\" }}\n{{ $json.r.items ? \"מה הוחזר: \" + $json.r.items + \"\\n\" : \"\" }}{{ $json.r.to_return ? \"מחשבים שכבר נשלחו וצריך להחזיר: \" + $json.r.to_return + \". נפתחת משימה ב־CRM.\\n\" : \"\" }}{{ $json.r.lab_started && $json.r.in_lab ? \"שימי לב: המעבדה כבר התחילה לעבוד על ההזמנה.\\n\" : \"\" }}\n{{ $json.r.result === \"partial\" ? \"אורית: כדי להמשיך, בחרי במסך ההזמנה את הפעולה \\\"כספים: להמשיך במעבדה אחרי החזר חלקי\\\".\\n\" : \"\" }}http://localhost:8080/wp-admin/admin.php?page=wc-orders&action=edit&id={{ $json.r.woo_order_id }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "urbanMailpit0000",
+          "name": "Urban Mailpit"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "Receive order number": {
+      "main": [
+        [
+          {
+            "node": "Get refunds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get refunds": {
+      "main": [
+        [
+          {
+            "node": "Apply refund",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply refund": {
+      "main": [
+        [
+          {
+            "node": "New refund?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New refund?": {
+      "main": [
+        [
+          {
+            "node": "Tell lab and finance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "errorWorkflow": "urbanErrors00099"
+  },
+  "active": false,
+  "pinData": {}
+}

@@ -1,0 +1,26 @@
+{
+  "fields": {
+    "cUrbanId": {
+      "type": "varchar",
+      "maxLength": 36,
+      "index": true
+    },
+    "cUrbanStatus": {
+      "type": "varchar",
+      "maxLength": 40
+    },
+    "cUrbanWarning": {
+      "type": "varchar",
+      "maxLength": 255
+    },
+    "cUrbanCheck": {
+      "type": "text"
+    },
+    "cUrbanTotal": {
+      "type": "float"
+    },
+    "cUrbanPurchases": {
+      "type": "text"
+    }
+  }
+}

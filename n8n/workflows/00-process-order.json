@@ -118,7 +118,7 @@
       "typeVersion": 2.2,
       "position": [
         660,
-        200
+        400
       ],
       "parameters": {
         "conditions": {
@@ -151,7 +151,7 @@
       "typeVersion": 1,
       "position": [
         880,
-        140
+        360
       ],
       "parameters": {}
     },
@@ -162,7 +162,7 @@
       "typeVersion": 1,
       "position": [
         880,
-        300
+        520
       ],
       "parameters": {
         "errorMessage": "=WooCommerce answered {{ $json.statusCode }} for order {{ $(\"Receive order number\").item.json.woo_order_id }}"
@@ -287,7 +287,7 @@
           "conditions": [
             {
               "id": "c1",
-              "leftValue": "={{ $json.r.notify }}",
+              "leftValue": "={{ !!$json.r.notify }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -354,6 +354,79 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000
+    },
+    {
+      "id": "new-refunds-",
+      "name": "New refunds?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        900,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ !!$json.r.new_refunds }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "handle-refunds",
+      "name": "Handle refunds",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1140,
+        180
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "urbanRefund00004"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "woo_order_id": "={{ $json.r.woo_order_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "woo_order_id",
+              "displayName": "woo_order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ]
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
     }
   ],
   "connections": {
@@ -427,6 +500,11 @@
             "node": "Shop status must change?",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "New refunds?",
+            "type": "main",
+            "index": 0
           }
         ]
       ]
@@ -458,6 +536,17 @@
         [
           {
             "node": "Mark as notified",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New refunds?": {
+      "main": [
+        [
+          {
+            "node": "Handle refunds",
             "type": "main",
             "index": 0
           }

@@ -181,6 +181,56 @@ try {
     assert.equal(await n('customers'), 2); assert.equal(await n('customer_matches'), 1);
   });
 
+  const refundJson = (id, amount, lines = []) => ({ id, amount: String(amount), reason: 'בדיקה', date_created_gmt: '2026-12-21T10:00:00',
+    line_items: lines.map(([line, qty, total]) => ({ quantity: -qty, total: String(-total), meta_data: [{ key: '_refunded_item_id', value: String(line) }] })) });
+  const ingestRefund = async (order, r) => (await q('select urban.ingest_refund($1,$2::jsonb) as r', [order, JSON.stringify(r)]))[0].r;
+  const holdOf = async (o) => (await q('select hold_reason from urban.orders where id = $1', [o]))[0].hold_reason;
+  await test('8 partial refund waits for finance, then the lab gets the smaller computer', async () => {
+    await q('set local role urban_app');
+    const o = woo(6001, [OFFICE, ['RAM-16', 1, 350]]); const a = await ingest(o);
+    const withRefund = { ...o, refunds: [{ id: 71 }] };
+    assert.equal((await ingest(withRefund)).new_refunds, true);
+    const r = await ingestRefund(6001, refundJson(71, 350, [[600101, 1, 350]])); assert.equal(r.result, 'partial'); assert.match(r.items, /זיכרון/);
+    assert.equal((await ingestRefund(6001, refundJson(71, 350, [[600101, 1, 350]]))).result, 'duplicate');
+    assert.equal((await ingest(withRefund)).result, 'refund_hold'); await refused(advance, [(await steps({ id: a.order_id }))[0].id], 'ORDER_FROZEN');
+    const b = await ingest({ ...withRefund, meta_data: [{ key: 'urban_resume_lab', value: '1' }] }); assert.equal(b.result, 'released');
+    assert.deepEqual((await q('select code from urban.build_parts')).map((x) => x.code), ['BASE-OFFICE']);
+    assert.equal((await q("select urban.crm_record('deal',$1) as r", [a.order_id]))[0].r.body.amount, 2800);
+  });
+  await test('refunding a required part is caught when the lab resumes', async () => {
+    const o = woo(6002, [OFFICE, ['GPU-MID', 1, 1900], ['PSU-750', 1, 450]]); await ingest(o); await ingestRefund(6002, refundJson(72, 450, [[600202, 1, 450]]));
+    const b = await ingest({ ...o, refunds: [{ id: 72 }], meta_data: [{ key: 'urban_resume_lab', value: '1' }] });
+    assert.equal(b.result, 'held'); assert.deepEqual(codes(b), ['GPU_NEEDS_PSU']); assert.equal(b.notify, true);
+  });
+  await test('refund after shipping opens a return, not the lab', async () => {
+    const o = woo(6003, [OFFICE]); const a = await ingest(o);
+    await q("update urban.builds set status = 'shipped'"); const r = await ingestRefund(6003, refundJson(73, 2800, [[600300, 1, 2800]]));
+    assert.equal(r.result, 'full'); assert.equal(r.to_return, 1);
+    assert.equal((await q("select urban.crm_record('return_task',$1) as r", [a.order_id]))[0].r.entity, 'Task');
+    const d = (await q("select urban.crm_record('deal',$1) as r", [a.order_id]))[0].r.body; assert.equal(d.stage, 'Negotiation'); assert.match(d.cUrbanNote, /נפתחה מחדש/);
+  });
+  await test('returning customer: card, warning and Dana', async () => {
+    await q("insert into urban.reps values ('דנה','u-dana')");
+    const a = await ingest(woo(6004, [OFFICE], { date_paid_gmt: new Date().toISOString().slice(0, 19) }));
+    const [c] = await q('select id, owner_rep from urban.customers'); assert.equal(c.owner_rep, 'דנה');
+    const card = (await q("select urban.crm_record('customer',$1) as r", [c.id]))[0].r.body;
+    assert.equal(card.cUrbanStatus, 'לקוח קיים'); assert.match(card.cUrbanWarning, /קנה לאחרונה/); assert.match(card.cUrbanPurchases, /בסיס משרדי/); assert.equal(card.assignedUserId, 'u-dana');
+    assert.equal((await q("select urban.crm_record('deal',$1) as r", [a.order_id]))[0].r.body.assignedUserId, null);
+    const b = await ingest(woo(6005, [OFFICE], { billing: { first_name: 'בדיקה', last_name: 'דמה', phone: '+972-50-765-4321' } }));
+    assert.equal(await n('customers'), 1); assert.equal((await q("select urban.crm_record('deal',$1) as r", [b.order_id]))[0].r.body.assignedUserId, 'u-dana');
+  });
+  await test('queue: customer first, retry after failure, a change while sending is sent again', async () => {
+    await q('set local role urban_app');
+    const next = () => q('select * from urban.outbox_next(10)'); const o = woo(6006, [OFFICE]); await ingest(o);
+    let list = await next(); assert.deepEqual(list.map((x) => x.entity), ['Contact']); assert.equal((await next()).length, 0);
+    const done = (x, id, e = null) => q('select urban.outbox_result($1,$2,$3,$4) as alert', [x.outbox_id, x.version, id, e]);
+    for (let i = 1; i <= 5; i++) { assert.equal((await done(list[0], null, 'down'))[0].alert, i === 5); await q('update urban.outbox set next_try_at = now()'); if (i < 5) list = await next(); }
+    list = await next(); await done(list[0], 'c1'); list = await next(); assert.deepEqual(list.map((x) => x.entity), ['Opportunity']);
+    await ingest({ ...o, status: 'completed' }); await done(list[0], 'o1');
+    list = await next(); assert.ok(list.some((x) => x.entity === 'Opportunity')); for (const x of list) await done(x, x.entity === 'Contact' ? 'c1' : 'o1');
+    await ingest({ ...o, status: 'completed' }); assert.equal((await next()).length, 0);
+  });
+
   // Import: these commit, on the throwaway database only
   const counts = async () => (await q(`select (select count(*)::int from urban.customers) c, (select count(*)::int from urban.opportunities) o,
     (select count(*)::int from urban.staging_rows) s, (select count(*)::int from urban.customer_matches) m`))[0];

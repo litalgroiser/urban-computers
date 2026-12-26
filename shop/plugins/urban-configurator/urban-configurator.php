@@ -31,6 +31,19 @@ add_action('plugins_loaded', function () {
     }
 });
 
+// After a partial refund the lab waits. Finance releases it from the order screen, once per refund.
+add_filter('woocommerce_order_actions', function ($actions, $order = null) {
+    if ($order && !$order->has_status(['refunded', 'cancelled']) && count($order->get_refunds()) > (int) $order->get_meta('urban_resume_lab')) {
+        $actions['urban_resume_lab'] = 'כספים: להמשיך במעבדה אחרי החזר חלקי';
+    }
+    return $actions;
+}, 10, 2);
+add_action('woocommerce_order_action_urban_resume_lab', function ($order) {
+    $order->update_meta_data('urban_resume_lab', count($order->get_refunds()));
+    $order->add_order_note('כספים אישרו להמשיך במעבדה אחרי החזר חלקי.', false, true);
+    $order->save();
+});
+
 // "on-hold" means waiting for payment in WooCommerce, so a broken rule gets its own status.
 add_filter('woocommerce_register_shop_order_post_statuses', function ($statuses) {
     $statuses['wc-rule-hold'] = [

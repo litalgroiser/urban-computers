@@ -1,0 +1,24 @@
+{
+  "fields": {
+    "cUrbanId": {
+      "readOnly": {
+        "conditionGroup": [
+          {
+            "type": "isNotEmpty",
+            "attribute": "id"
+          }
+        ]
+      }
+    },
+    "cUrbanNote": {
+      "readOnly": {
+        "conditionGroup": [
+          {
+            "type": "isNotEmpty",
+            "attribute": "id"
+          }
+        ]
+      }
+    }
+  }
+}

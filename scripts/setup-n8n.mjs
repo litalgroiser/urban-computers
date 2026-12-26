@@ -14,15 +14,23 @@ const credentials = [
     allowUnauthorizedCerts: false, ssl: 'require', caCertificate: fs.readFileSync('supabase/ca.crt', 'utf8') } },
   { id: 'urbanWooApi00000', name: 'Urban WooCommerce API', type: 'httpBasicAuth', data: { user: env('WC_API_KEY'), password: env('WC_API_SECRET') } },
   { id: 'urbanWebhookKey0', name: 'Urban webhook secret', type: 'crypto', data: { hmacSecret: env('WC_WEBHOOK_SECRET') } },
+  { id: 'urbanCrmApi00000', name: 'Urban CRM API', type: 'httpHeaderAuth', data: { name: 'X-Api-Key', value: env('CRM_API_TOKEN') } },
   { id: 'urbanMailpit0000', name: 'Urban Mailpit', type: 'smtp', data: { user: '', password: '', host: 'mail', port: 1025, secure: false, disableStartTls: true } },
 ];
 n8n(['import:credentials', '--input=/dev/stdin'], JSON.stringify(credentials));
 const files = fs.readdirSync('n8n/workflows').filter((f) => f.endsWith('.json')).sort();
 const workflows = files.map((f) => JSON.parse(fs.readFileSync(`n8n/workflows/${f}`, 'utf8')));
 n8n(['import:workflow', '--input=/dev/stdin'], JSON.stringify(workflows));
-// The error workflow first, then the shared one, because the others point at them
-for (const w of [...workflows].sort((a, b) => Number(b.name.startsWith('99')) - Number(a.name.startsWith('99')) || a.name.localeCompare(b.name)))
+// n8n publishes a workflow only after everything it points at
+const published = new Set();
+const publish = (w) => {
+  if (published.has(w.id)) return;
+  published.add(w.id);
+  const targets = [w.settings.errorWorkflow, ...w.nodes.map((n) => n.parameters.workflowId?.value)];
+  workflows.filter((x) => targets.includes(x.id)).forEach(publish);
   n8n(['publish:workflow', `--id=${w.id}`]);
+};
+workflows.forEach(publish);
 spawnSync('docker', ['compose', 'restart', '-t', '5', 'n8n'], { stdio: 'ignore' });
 for (let i = 0; ; i++) {
   try { if ((await fetch('http://127.0.0.1:5678/healthz/readiness')).ok) break; } catch { /* still starting */ }

@@ -1,0 +1,23 @@
+[
+  {
+    "name": "name",
+    "link": true
+  },
+  {
+    "name": "cUrbanStatus",
+    "width": 14
+  },
+  {
+    "name": "cUrbanWarning",
+    "width": 34
+  },
+  {
+    "name": "phoneNumber",
+    "notSortable": true,
+    "width": 16
+  },
+  {
+    "name": "assignedUser",
+    "width": 14
+  }
+]

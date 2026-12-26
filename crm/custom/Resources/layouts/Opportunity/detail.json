@@ -1,0 +1,42 @@
+[
+  {
+    "rows": [
+      [
+        {
+          "name": "name"
+        },
+        {
+          "name": "stage"
+        }
+      ],
+      [
+        {
+          "name": "amount"
+        },
+        {
+          "name": "closeDate"
+        }
+      ],
+      [
+        {
+          "name": "contacts"
+        },
+        {
+          "name": "assignedUser"
+        }
+      ],
+      [
+        {
+          "name": "cUrbanNote",
+          "fullWidth": true
+        }
+      ],
+      [
+        {
+          "name": "description",
+          "fullWidth": true
+        }
+      ]
+    ]
+  }
+]

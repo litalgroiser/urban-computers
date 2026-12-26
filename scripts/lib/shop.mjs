@@ -49,13 +49,24 @@ export class Customer {
   }
 }
 
-// Removes the given test orders of this run from Postgres, after they were deleted in the shop.
+export const crm = async (method, path) => {
+  const r = await fetch(`http://127.0.0.1:8081/api/v1/${path}`, { method, headers: { 'Espo-Authorization': Buffer.from(`admin:${process.env.CRM_ADMIN_PASSWORD}`).toString('base64') } });
+  if (!r.ok) throw new Error(`CRM ${r.status}`);
+  return r.json();
+};
+export const inCrm = async (entity, urbanId) => (await crm('GET', `${entity}?where[0][type]=equals&where[0][attribute]=cUrbanId&where[0][value]=${urbanId}`)).list;
+
+// Removes the given test orders of this run from Postgres and the CRM, after they were deleted in the shop.
 export async function cleanDatabase(db, ids) {
   await new Promise((r) => setTimeout(r, 3000)); // let messages that are already on the way finish
-  await db.query(`with gone as (delete from urban.orders where is_test and woo_order_id = any($1) returning id, customer_id),
-    sent as (delete from urban.outbox where payload->>'order_id' in (select id::text from gone))
-    select 1`, [ids]);
-  await db.query(`delete from urban.customers c where c.source = 'shop' and c.email = $1
-    and not exists (select 1 from urban.orders o where o.customer_id = c.id)`, [`${RUN}@example.com`]);
+  const orders = (await db.query('delete from urban.orders where is_test and woo_order_id = any($1) returning id', [ids])).rows;
+  const customers = (await db.query(`delete from urban.customers c where c.source = 'shop' and c.email = $1
+    and not exists (select 1 from urban.orders o where o.customer_id = c.id) returning id`, [`${RUN}@example.com`])).rows;
+  const gone = [...orders, ...customers].map((x) => x.id);
+  await db.query("delete from urban.outbox where payload->>'id' = any($1)", [gone]);
+  await new Promise((r) => setTimeout(r, 3000)); // a CRM update may be on its way
+  await Promise.all([...orders.flatMap((o) => [['Opportunity', o.id], ['Task', o.id]]), ...customers.map((c) => ['Contact', c.id])].map(async ([entity, id]) => {
+    for (const x of await inCrm(entity, id)) await crm('DELETE', `${entity}/${x.id}`);
+  }));
   return (await db.query('select count(*)::int as n from urban.orders where woo_order_id = any($1)', [ids])).rows[0].n;
 }

@@ -1,0 +1,10 @@
+{
+  "fields": {
+    "cUrbanId": "מזהה פנימי",
+    "cUrbanStatus": "סטטוס לקוח",
+    "cUrbanWarning": "אזהרה",
+    "cUrbanCheck": "לבדיקה",
+    "cUrbanTotal": "סך הרכישות (₪)",
+    "cUrbanPurchases": "מה קנה"
+  }
+}

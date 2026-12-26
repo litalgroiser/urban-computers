@@ -1,9 +1,9 @@
 // End to end: shop -> n8n -> Supabase -> shop and mailbox. Removes only its own test data.
-// --offline runs only one test: it stops n8n for a moment, to prove that a lost message is recovered.
+// --offline runs two other tests: it stops n8n, and then the CRM, to prove that nothing is lost.
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
-import { RUN, api, cleanDatabase, Customer } from './lib/shop.mjs';
+import { spawn, spawnSync } from 'node:child_process';
+import { RUN, api, cleanDatabase, Customer, inCrm } from './lib/shop.mjs';
 import { connect } from './lib/db.mjs';
 
 const MAIL = 'http://127.0.0.1:8025/api/v1';
@@ -13,27 +13,37 @@ const wait = async (what, fn, seconds = 45) => {
   for (const end = Date.now() + seconds * 1000; ;) {
     const v = await fn();
     if (v) return v;
-    if (Date.now() > end) throw new Error(`timeout: ${what}`);
+    if (Date.now() > end) {
+      const stuck = (await db.query(`select kind, attempts, last_error from urban.outbox where sent_at is null order by id desc limit 3`)).rows;
+      throw new Error(`timeout: ${what}. CRM queue: ${JSON.stringify(stuck)}`);
+    }
     await new Promise((r) => setTimeout(r, 1000));
   }
 };
 const row = async (id) => (await db.query(`select o.*, (select count(*)::int from urban.builds where order_id = o.id) as builds,
   (select count(*)::int from urban.payments where order_id = o.id) as payments from urban.orders o where woo_order_id = $1`, [id])).rows[0];
+const refundMails = async (number) => (await (await fetch(`${MAIL}/search?query=${encodeURIComponent(`subject:"בהזמנה ${number}"`)}`)).json()).messages;
 const mails = async (number) => (await (await fetch(`${MAIL}/search?query=${encodeURIComponent(`subject:"הזמנה ${number} נעצרה"`)}`)).json()).messages;
 const products = Object.fromEntries((await api('GET', 'products?per_page=100')).map((p) => [p.sku, p]));
 const items = (list) => list.map(([sku, quantity]) => ({ product_id: products[sku].id, quantity }));
 let n = 0;
 const billing = () => ({ first_name: 'בדיקה', last_name: `טלפונית ${++n}`, phone: `05299${String(Date.now() % 1000).padStart(3, '0')}${String(n).padStart(2, '0')}`, email: `${RUN}@example.com` });
-const repOrder = async (list) => { const o = await api('POST', 'orders', { status: 'processing', billing: billing(), line_items: items(list) }); created.add(o.id); return o; };
+const repOrder = async (list, who = billing()) => { const o = await api('POST', 'orders', { status: 'processing', billing: who, line_items: items(list) }); created.add(o.id); return o; };
 const webOrder = async (c) => { const o = (await api('GET', `orders?search=${RUN}&per_page=50&status=any`)).filter((x) => x.billing.email === `${RUN}@example.com` && x.created_via === 'checkout' && !created.has(x.id))[0]; created.add(o.id); return o; };
 const n8n = (...a) => spawnSync('docker', ['compose', ...a], { encoding: 'utf8' });
+// Does not block the tests that run at the same time
+const run = (...a) => new Promise((done) => { const p = spawn('docker', a); let err = ''; p.stderr.on('data', (d) => { err += d; }); p.on('close', (code) => done({ code, err })); });
 
 let passed = 0, failed = 0;
+const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7);
 const test = async (name, fn) => {
+  if (only && !name.includes(only)) return;
   const t = Date.now();
   try { await fn(); passed++; console.log(`ok   ${name} (${Math.round((Date.now() - t) / 1000)}s)`); } catch (e) { failed++; console.log(`FAIL ${name}\n     ${e.message}`); }
 };
 
+const n8nReady = async () => { try { return (await fetch('http://127.0.0.1:5678/healthz/readiness')).ok; } catch { return false; } };
+await wait('n8n is ready', n8nReady);
 try {
   if (!process.argv.includes('--offline')) await Promise.all([
     test('web order: declined, then approved, one computer in the lab', async () => {
@@ -76,6 +86,38 @@ try {
       await new Promise((r) => setTimeout(r, 4000));
       assert.equal((await db.query('select count(*)::int as n from urban.orders where woo_order_id = $1', [o.id])).rows[0].n, 1); assert.equal((await row(o.id)).builds, 1);
     }),
+    test('returning customer: found by another phone format, goes to Dana, card in the CRM', async () => {
+      const who = billing(); const first = await repOrder([['BASE-OFFICE', 1]], who);
+      const a = await wait('first order', async () => { const r = await row(first.id); return r?.builds === 1 && r; });
+      const second = await repOrder([['BASE-GAMING', 1]], { ...who, phone: `+972 ${who.phone.slice(1, 3)}-${who.phone.slice(3)}` });
+      const b = await wait('second order', async () => { const r = await row(second.id); return r?.builds === 1 && r; });
+      assert.equal(b.customer_id, a.customer_id);
+      const card = await wait('customer card', async () => { const [c] = await inCrm('Contact', a.customer_id); return c?.cUrbanTotal === 8700 && c; }, 75);
+      assert.equal(card.cUrbanStatus, 'לקוח קיים'); assert.equal(card.assignedUserName, 'דנה'); assert.match(card.cUrbanWarning, /קנה לאחרונה/);
+      const deal = await wait('second deal', async () => { const [d] = await inCrm('Opportunity', b.id); return d?.stage === 'Closed Won' && d; }, 75);
+      assert.equal(deal.assignedUserName, 'דנה'); assert.equal(deal.amount, 5900);
+    }),
+    test('full refund: deal reopened in the CRM, lab frozen, one message', async () => {
+      const o = await repOrder([['BASE-OFFICE', 1]]); await wait('released', async () => (await row(o.id))?.builds === 1);
+      await api('POST', `orders/${o.id}/refunds`, { amount: '2800', reason: 'בדיקה', api_refund: false, line_items: [{ id: o.line_items[0].id, quantity: 1, refund_total: 2800 }] });
+      const r = await wait('refund in the database', async () => { const x = await row(o.id); return x.deal_status === 'open' && x; });
+      assert.equal(r.status, 'refunded'); assert.equal(r.hold_reason, 'refund');
+      await wait('message', async () => (await refundMails(o.number)).length === 1);
+      const deal = await wait('reopened deal', async () => { const [d] = await inCrm('Opportunity', r.id); return d?.stage === 'Negotiation' && d; }, 75);
+      assert.match(deal.cUrbanNote, /נפתחה מחדש/); assert.equal((await refundMails(o.number)).length, 1);
+    }),
+    test('partial refund: lab waits, finance releases it, the part is gone', async () => {
+      const o = await repOrder([['BASE-OFFICE', 1], ['RAM-16', 1]]); await wait('released', async () => (await row(o.id))?.builds === 1);
+      const ram = o.line_items.find((l) => l.sku === 'RAM-16');
+      await api('POST', `orders/${o.id}/refunds`, { amount: '350', api_refund: false, line_items: [{ id: ram.id, quantity: 1, refund_total: 350 }] });
+      const held = await wait('frozen', async () => { const x = await row(o.id); return x.hold_reason === 'refund' && x; }); assert.equal(held.deal_status, 'won');
+      await wait('message', async () => (await refundMails(o.number)).length === 1);
+      const action = await run('compose', 'run', '--rm', '-T', 'wp', 'eval', `wp_set_current_user(1); $o = wc_get_order(${o.id}); if (!isset(apply_filters("woocommerce_order_actions", [], $o)["urban_resume_lab"])) { WP_CLI::error("no action"); } do_action("woocommerce_order_action_urban_resume_lab", $o);`);
+      assert.equal(action.code, 0, action.err.slice(-300));
+      await wait('resumed', async () => { const x = await row(o.id); return x.hold_reason === null && x.builds === 1; });
+      const parts = (await db.query('select p.code from urban.build_parts p join urban.builds b on b.id = p.build_id where b.order_id = $1', [held.id])).rows.map((p) => p.code);
+      assert.deepEqual(parts, ['BASE-OFFICE']);
+    }),
   ]);
 
   else await test('n8n is off during an order, the 15 minute check recovers it', async () => {
@@ -83,15 +125,27 @@ try {
     let o;
     try { o = await repOrder([['BASE-OFFICE', 1]]); await new Promise((r) => setTimeout(r, 12000)); assert.equal(await row(o.id), undefined); }
     finally { n8n('start', 'n8n'); }
-    await wait('n8n is back', async () => { try { return (await fetch('http://127.0.0.1:5678/healthz/readiness')).ok; } catch { return false; } });
+    await wait('n8n is back', n8nReady);
     const r = n8n('exec', '-T', '-e', 'N8N_RUNNERS_BROKER_PORT=5690', 'n8n', 'n8n', 'execute', '--id=urbanReconcile02');
     if (r.status !== 0) throw new Error((r.stderr || r.stdout).slice(-500));
     await wait('recovered', async () => (await row(o.id))?.builds === 1, 15);
   });
+  if (process.argv.includes('--offline')) await test('the CRM is off: the order goes through, the CRM is updated later', async () => {
+    n8n('stop', '-t', '5', 'crm');
+    let r;
+    try {
+      const o = await repOrder([['BASE-OFFICE', 1]]);
+      r = await wait('released without the CRM', async () => { const x = await row(o.id); return x?.builds === 1 && x; });
+      await wait('failure is kept in the queue', async () => (await db.query("select 1 from urban.outbox where payload->>'id' = $1 and last_error is not null and sent_at is null", [r.customer_id])).rowCount === 1);
+    } finally { n8n('start', 'crm'); }
+    await wait('CRM is back', async () => { try { return (await inCrm('Contact', r.customer_id)).length === 0; } catch { return false; } });
+    await db.query("update urban.outbox set next_try_at = now() where payload->>'id' = any($1)", [[r.id, r.customer_id]]); // do not wait for the retry pause
+    await wait('deal in the CRM', async () => (await inCrm('Opportunity', r.id)).length === 1, 75);
+  });
 } finally {
   for (const id of created) {
     const o = await api('GET', `orders/${id}`);
-    const found = await mails(o.number);
+    const found = [...await mails(o.number), ...await refundMails(o.number)];
     if (found.length) await fetch(`${MAIL}/messages`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ IDs: found.map((m) => m.ID) }) });
     await api('DELETE', `orders/${id}?force=true`);
   }

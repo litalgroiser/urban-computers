@@ -1,0 +1,514 @@
+{
+  "id": "urbanCrmSync0003",
+  "name": "03-crm-sync",
+  "nodes": [
+    {
+      "id": "note",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -280
+      ],
+      "parameters": {
+        "content": "## עדכון ה־CRM\nלוקחים מהתור במסד את מה שהשתנה, ומעדכנים או יוצרים רשומה לפי המזהה הפנימי.\nאם ה־CRM לא זמין, השינוי נשאר בתור ומנסים שוב. הזמנות ממשיכות להיכנס. אחרי חמישה כישלונות נשלחת התראה.",
+        "width": 480,
+        "height": 200
+      }
+    },
+    {
+      "id": "every-20-seconds",
+      "name": "Every 20 seconds",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "seconds",
+              "secondsInterval": 20
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "run-now",
+      "name": "Run now",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        180
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "take-waiting-changes",
+      "name": "Take waiting changes",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from urban.outbox_next(25)",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "urbanPostgres000",
+          "name": "Urban Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "find-record-in-crm",
+      "name": "Find record in CRM",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=http://crm/api/v1/{{ $(\"Take waiting changes\").item.json.entity }}?select=id&maxSize=1&where[0][type]=equals&where[0][attribute]=cUrbanId&where[0][value]={{ $(\"Take waiting changes\").item.json.urban_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Skip-Duplicate-Check",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000,
+          "batching": {
+            "batch": {
+              "batchSize": 5,
+              "batchInterval": 100
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "urbanCrmApi00000",
+          "name": "Urban CRM API"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "crm-answered-",
+      "name": "CRM answered?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.statusCode === 200 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "already-exists-",
+      "name": "Already exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        -80
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.body.list.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "update-record",
+      "name": "Update record",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        -180
+      ],
+      "parameters": {
+        "method": "PUT",
+        "url": "=http://crm/api/v1/{{ $(\"Take waiting changes\").item.json.entity }}/{{ $json.body.list[0].id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Skip-Duplicate-Check",
+              "value": "true"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($(\"Take waiting changes\").item.json.body) }}",
+        "options": {
+          "timeout": 20000,
+          "batching": {
+            "batch": {
+              "batchSize": 5,
+              "batchInterval": 100
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "urbanCrmApi00000",
+          "name": "Urban CRM API"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "create-record",
+      "name": "Create record",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        20
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=http://crm/api/v1/{{ $(\"Take waiting changes\").item.json.entity }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Skip-Duplicate-Check",
+              "value": "true"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($(\"Take waiting changes\").item.json.body) }}",
+        "options": {
+          "timeout": 20000,
+          "batching": {
+            "batch": {
+              "batchSize": 5,
+              "batchInterval": 100
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "urbanCrmApi00000",
+          "name": "Urban CRM API"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "save-result",
+      "name": "Save result",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1340,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select urban.outbox_result($1::bigint, $2::int, $3, $4) as alert",
+        "options": {
+          "queryReplacement": "={{ [$(\"Take waiting changes\").item.json.outbox_id, $(\"Take waiting changes\").item.json.version, $json.statusCode === 200 ? ($json.body.id ?? null) : null, $json.statusCode === 200 ? null : \"CRM answered \" + ($json.statusCode ?? \"nothing\") + \": \" + ($json.headers?.[\"x-status-reason\"] ?? $json.error?.message ?? \"\")] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "urbanPostgres000",
+          "name": "Urban Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "tell-a-person-",
+      "name": "Tell a person?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1560,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ !!$json.alert }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "send-alert",
+      "name": "Send alert",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1780,
+        -20
+      ],
+      "parameters": {
+        "fromEmail": "n8n@urban.example",
+        "toEmail": "ops@urban.example",
+        "subject": "עדכון ה־CRM נכשל 5 פעמים",
+        "emailFormat": "text",
+        "text": "=הרשומה {{ $(\"Take waiting changes\").item.json.urban_id }} ({{ $(\"Take waiting changes\").item.json.entity }}) לא התעדכנה ב־CRM. המערכת ממשיכה לנסות.\nהסיבה נמצאת בטבלה outbox, בעמודה last_error.",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "urbanMailpit0000",
+          "name": "Urban Mailpit"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "Every 20 seconds": {
+      "main": [
+        [
+          {
+            "node": "Take waiting changes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run now": {
+      "main": [
+        [
+          {
+            "node": "Take waiting changes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Take waiting changes": {
+      "main": [
+        [
+          {
+            "node": "Find record in CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find record in CRM": {
+      "main": [
+        [
+          {
+            "node": "CRM answered?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CRM answered?": {
+      "main": [
+        [
+          {
+            "node": "Already exists?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already exists?": {
+      "main": [
+        [
+          {
+            "node": "Update record",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update record": {
+      "main": [
+        [
+          {
+            "node": "Save result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create record": {
+      "main": [
+        [
+          {
+            "node": "Save result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save result": {
+      "main": [
+        [
+          {
+            "node": "Tell a person?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell a person?": {
+      "main": [
+        [
+          {
+            "node": "Send alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "errorWorkflow": "urbanErrors00099",
+    "saveDataSuccessExecution": "none"
+  },
+  "active": false,
+  "pinData": {}
+}
