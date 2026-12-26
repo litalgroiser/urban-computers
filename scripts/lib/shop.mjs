@@ -59,6 +59,13 @@ export const inCrm = async (entity, urbanId) => (await crm('GET', `${entity}?whe
 // Removes the given test orders of this run from Postgres and the CRM, after they were deleted in the shop.
 export async function cleanDatabase(db, ids) {
   await new Promise((r) => setTimeout(r, 3000)); // let messages that are already on the way finish
+  // Let the CRM sync finish with these records first. A record it is sending now would be created after the cleanup.
+  for (let i = 0; i < 60; i++) {
+    const { n } = (await db.query(`select count(*)::int as n from urban.outbox where sent_at is null and payload->>'id' in
+      (select id::text from urban.orders where woo_order_id = any($1) union select customer_id::text from urban.orders where woo_order_id = any($1))`, [ids])).rows[0];
+    if (n === 0) break;
+    await new Promise((r) => setTimeout(r, 1000));
+  }
   const orders = (await db.query('delete from urban.orders where is_test and woo_order_id = any($1) returning id', [ids])).rows;
   const customers = (await db.query(`delete from urban.customers c where c.source = 'shop' and c.email = $1
     and not exists (select 1 from urban.orders o where o.customer_id = c.id) returning id`, [`${RUN}@example.com`])).rows;
