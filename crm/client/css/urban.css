@@ -1,0 +1,46 @@
+/* EspoCRM in the shop look: colors, fonts and round shapes from shop/plugins/urban-configurator/assets/shop.css.
+   Loaded through custom/Espo/Custom/Resources/metadata/app/client.json. Fonts: SIL Open Font License, see ../fonts */
+@font-face{font-family:Rubik;font-weight:300 900;font-display:swap;src:url(../fonts/rubik-hebrew.woff2) format("woff2");unicode-range:U+20,U+2D,U+A0,U+5B0-5F4,U+20AA}
+@font-face{font-family:Rubik;font-weight:300 900;font-display:swap;src:url(../fonts/rubik-latin.woff2) format("woff2");unicode-range:U+21-2C,U+2E-7E,U+A1-FF,U+2010-2026}
+@font-face{font-family:Assistant;font-weight:200 800;font-display:swap;src:url(../fonts/assistant-hebrew.woff2) format("woff2");unicode-range:U+20,U+2D,U+A0,U+5B0-5F4,U+20AA}
+@font-face{font-family:Assistant;font-weight:200 800;font-display:swap;src:url(../fonts/assistant-latin.woff2) format("woff2");unicode-range:U+21-2C,U+2E-7E,U+A1-FF,U+2010-2026}
+
+:root:root{
+  --font-family:Assistant,Inter,sans-serif;--font-size-base:var(--15px);
+  --body-bg:#f7f5fc;--text-color:#0a0a0f;--text-gray-color:#5d586e;--text-muted-color:#6d6980;--text-solid-color:#44485a;
+  --link-color:#6425d0;--link-hover-color:#4c1aa3;--text-link-color:#6425d0;--text-link-hover-color:#4c1aa3;--link-record-color:#0a0a0f;--link-record-hover-color:#6425d0;
+  --brand-primary:#7c3aed;--brand-primary-5:#7230e6;--brand-primary-10:#6425d0;--brand-primary-lighten-10:#a78bfa;--brand-primary-lighten-30:#e4d6fd;--brand-primary-lighten-50:#f5f0ff;
+  --btn-primary-bg:#7c3aed;--btn-primary-border:#7c3aed;--btn-primary-hover-bg:#6425d0;--btn-primary-hover-border:#6425d0;--btn-primary-active-bg:#5520b5;--btn-primary-active-border:#5520b5;
+  --btn-default-bg:#fff;--btn-default-border:#d4cce6;--btn-default-color:#3b1780;--btn-default-hover-bg:#f5f0ff;--btn-default-hover-border:#c4b5fd;--btn-default-active-bg:#ede4ff;--btn-default-active-border:#a78bfa;
+  --navbar-bg:#ffffff;--navbar-inverse-bg:#ffffff;--navbar-inverse-bg-7:#f5f0ff;--navbar-inverse-border:#e4d6fd;
+  --navbar-inverse-link-color:#0a0a0f;--navbar-inverse-link-hover-bg:#f5f0ff;--navbar-inverse-link-hover-color:#6425d0;--navbar-inverse-link-active-bg:#ede4ff;
+  --navbar-inverse-link-icon-color:#7c3aed;--navbar-inverse-link-icon-hover-color:#6425d0;--navbar-inverse-toggle-hover-bg:#ede4ff;
+  --navbar-link-color:#44485a;--navbar-link-hover-bg:#f5f0ff;--navbar-link-hover-color:#6425d0;--navbar-link-active-bg:#ede4ff;--navbar-link-icon-color:#7c3aed;
+  --panel-border-radius:var(--16px);--panel-default-border:#e4e0ee;--panel-bg:#fff;--panel-default-bg:#fff;
+  --panel-info-bg:#f5f0ff;--panel-info-border:#e4d6fd;--panel-info-text:#3b1780;
+  --default-heading-bg-color:#f5f0ff;--table-bg-accent:#faf8fe;
+  --input-border:#c9c3d8;--input-border-focus:#7c3aed;--input-border-focus-rgba:rgba(124,58,237,.35);
+  --dropdown-border:#e4d6fd;--dropdown-link-hover-bg:#f5f0ff;--dropdown-link-active-bg:#ede4ff;--dropdown-border-radius:var(--12px);
+  --border-radius:var(--10px)
+}
+body{font-family:var(--font-family)}
+:is(h1,h2,h3,h4,.page-header,.panel-title,.navbar-brand){font-family:Rubik,Assistant,sans-serif;letter-spacing:-.01em}
+.page-header h3,.page-header .header-title{font-weight:800;color:#0a0a0f}
+.btn{border-radius:99px}
+.btn-primary{box-shadow:0 10px 22px -12px rgba(124,58,237,.8);font-weight:600}
+.panel{box-shadow:0 20px 40px -36px rgba(124,58,237,.7)}
+.form-control{border-radius:10px}
+.form-control:focus{box-shadow:0 0 0 3px #e4d6fd}
+#navbar .navbar{border-inline-end:1px solid #e4d6fd}
+#navbar .navbar-brand img,.navbar-logo-container img{max-height:38px;width:auto}
+#navbar .tab.active>a,#navbar .tab>a:focus{box-shadow:inset 3px 0 0 #7c3aed}
+.label-primary,.badge-primary{background:#7c3aed}
+
+/* The login page */
+body:has(#login){background:#fff radial-gradient(900px 620px at 12% 0,#efe6ff,transparent 70%) no-repeat}
+#login.panel{border:1px solid #e4d6fd;border-radius:24px;box-shadow:0 30px 60px -40px rgba(124,58,237,.7)}
+#login.panel>.panel-heading{padding:30px 28px 4px;background:none;text-align:center}
+#login .logo-container{width:auto;height:auto;overflow:visible;border-radius:0}
+#login .logo-container img.logo{display:inline-block;width:240px;max-width:100%;max-height:none;height:auto}
+#login .panel-body{padding:18px 28px 28px}
+#login #btn-login{min-width:120px}

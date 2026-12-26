@@ -22,10 +22,23 @@ const findOrCreate = async (entity, field, value, body) =>
 const tar = spawnSync('tar', ['-cf', '-', '-C', 'crm/custom', 'Resources'], { maxBuffer: 1e7 });
 if (tar.status !== 0) throw new Error(`tar failed: ${tar.stderr}`);
 run(['-u', 'www-data', 'crm', 'sh', '-c', 'mkdir -p custom/Espo/Custom && tar -xf - -C custom/Espo/Custom'], tar.stdout);
+// The shop look: style, fonts and logo files go to client/custom, which the CRM serves as is
+const look = spawnSync('tar', ['-cf', '-', '-C', 'crm/client', 'css', 'fonts', 'img'], { maxBuffer: 1e7 });
+if (look.status !== 0) throw new Error(`tar failed: ${look.stderr}`);
+run(['-u', 'www-data', 'crm', 'sh', '-c', 'mkdir -p client/custom && tar -xf - -C client/custom'], look.stdout);
 run(['-u', 'www-data', 'crm', 'php', 'command.php', 'rebuild']);
 
 await crm('PUT', 'Settings', { currencyList: ['ILS'], defaultCurrency: 'ILS', baseCurrency: 'ILS', timeZone: 'Asia/Jerusalem', dateFormat: 'DD/MM/YYYY',
   timeFormat: 'HH:mm', phoneNumberPreferredCountryList: ['il'], applicationName: 'אורבן מחשבים' });
+// The logo on the login page and above the menu. Uploaded again only when the file changed
+const logoFile = fs.readFileSync('crm/client/img/logo.png');
+const { companyLogoId } = await crm('GET', 'Settings');
+const current = companyLogoId ? await crm('GET', `Attachment/${companyLogoId}`).catch(() => null) : null;
+if (current?.size !== logoFile.length) {
+  const logo = await crm('POST', 'Attachment', { name: 'urban-logo.png', type: 'image/png', role: 'Attachment', relatedType: 'Settings', field: 'companyLogo',
+    file: `data:image/png;base64,${logoFile.toString('base64')}` });
+  await crm('PUT', 'Settings', { companyLogoId: logo.id, companyLogoName: logo.name });
+}
 
 const full = { create: 'yes', read: 'all', edit: 'all', delete: 'no', stream: 'no' };
 // Reads users only so that it can assign a customer to a rep

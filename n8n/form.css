@@ -1,0 +1,54 @@
+/* The look of every n8n form page, the same as the shop. npm run n8n:setup puts it into each form node and replaces the
+   __NAME__ marks with the logo and the fonts from the shop plugin, because the form page cannot load files from the shop. */
+@font-face{font-family:Assistant;font-weight:200 800;src:url(__ASSISTANT_HEBREW__) format("woff2");unicode-range:U+20,U+2D,U+A0,U+5B0-5F4,U+20AA}
+@font-face{font-family:Assistant;font-weight:200 800;src:url(__ASSISTANT_LATIN__) format("woff2");unicode-range:U+21-2C,U+2E-7E,U+A1-FF,U+2010-2026}
+@font-face{font-family:Rubik;font-weight:300 900;src:url(__RUBIK_HEBREW__) format("woff2");unicode-range:U+20,U+2D,U+A0,U+5B0-5F4,U+20AA}
+:root{--font-family:Assistant,system-ui,sans-serif;--color-background:#fff;--color-card-bg:#fff;--color-card-border:#dedbe8;--color-card-shadow:rgba(124,58,237,.18);
+  --border-radius-card:24px;--color-header:#0a0a0f;--color-label:#0a0a0f;--color-input-border:#8b8799;--color-input-text:#0a0a0f;--color-focus-border:#7c3aed;
+  --border-radius-input:12px;--color-submit-btn-bg:#7c3aed;--color-submit-btn-text:#fff;--color-html-text:#44485a;--color-html-link:#7c3aed;--color-link:#7c3aed;
+  --color-required:#b4123f;--color-error:#b4123f;--container-width:min(560px,94vw);--submit-btn-height:52px;
+  --font-size-header:26px;--font-size-subheader:16px;--font-size-paragraph:16px;--font-size-label:16px;--font-size-input:16px;--font-size-html-h3:18px;--font-size-error:15px;--checkbox-size:20px}
+html{min-height:100vh}
+body{direction:rtl;background:#fff radial-gradient(900px 620px at 12% 0,#efe6ff,transparent 70%) no-repeat;color:#44485a;font-family:var(--font-family)}
+.container section::before{content:"";display:block;height:46px;margin:0 auto 22px;background:url(__LOGO__) no-repeat center/auto 46px}
+.card{padding:32px;border:1px solid var(--color-card-border);border-radius:24px;box-shadow:0 30px 60px -40px rgba(124,58,237,.7)}
+.card,.card p,.card label,.card li,input,textarea,select{text-align:right}
+.card ul{padding:0 20px 0 0}
+.form-header h1,.card h1{font-family:Rubik,Assistant,sans-serif;font-weight:800;letter-spacing:-.01em;color:#0a0a0f}
+.form-header p{color:#6d6980}
+.form-header{padding-bottom:18px;border-bottom:1px solid #ece9f4}
+.form-label{font-weight:600}
+.form-input,textarea,select{border-radius:12px;font-family:var(--font-family)}
+textarea{min-height:180px}
+.form-input:focus,textarea:focus,select:focus{border-color:#7c3aed;box-shadow:0 0 0 3px #e4d6fd;outline:0}
+#submit-btn{border-radius:99px;font:600 1.1rem Rubik,Assistant,sans-serif;box-shadow:0 14px 30px -14px rgba(124,58,237,.75);transition:background .15s}
+#submit-btn:hover{background:#6425d0}
+#submit-btn:focus-visible{outline:3px solid #a855f7;outline-offset:2px}
+.card strong{color:#0a0a0f}
+.card .html-field,.card [class*=html]{line-height:1.6}
+
+/* The draft that the rep approves: what was ordered, what to check, the original mail.
+   n8n writes its own rules as div.html, so anything weaker than that loses (its text is aligned to the left) */
+div.html{margin-bottom:26px;padding-bottom:26px;border-bottom:1px solid #ece9f4;line-height:1.55;text-align:right}
+div.html h3{margin:0 0 6px;font-family:Rubik,Assistant,sans-serif;font-weight:700;color:#0a0a0f}
+div.html table{width:100%;margin-bottom:18px;border-collapse:collapse;font-size:16px}
+div.html :is(td,th){padding:9px 0;text-align:right;border-bottom:1px solid #ece9f4}
+div.html :is(td,th):last-child{padding-right:16px;text-align:left;white-space:nowrap;font-weight:600;color:#0a0a0f}
+div.html th{padding-top:0;border:0;font:700 1.2rem Rubik,Assistant,sans-serif;color:#0a0a0f}
+div.html th:last-child{font-size:1.5rem;font-weight:800;color:#7c3aed}
+div.html ul{margin-bottom:18px;padding:0 20px 0 0}
+div.html li{margin:0 0 4px}
+div.html pre{padding:14px 18px;border-radius:14px;background:#f5f0ff;color:#3b1780;font:400 16px/1.6 Assistant,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;text-align:right}
+
+/* The two choices, like the cards in the shop */
+.multiselect{display:grid;gap:10px;padding:0;margin-top:8px}
+.multiselect-option{align-items:center;padding:0 16px 0 0;border:1px solid var(--color-input-border);border-radius:14px;background:#fff}
+.multiselect-option:has(:checked){border-color:#7c3aed;background:#f5f0ff;box-shadow:inset 0 0 0 1px #7c3aed}
+.multiselect-option:has(:focus-visible){outline:3px solid #a855f7;outline-offset:2px}
+.multiselect-option :focus-visible{outline:0}
+.multiselect-option label{flex:1;padding:13px 12px 13px 16px;color:#0a0a0f;font-weight:600;font-size:16px}
+
+/* n8n writes this message in English and has no setting for it. .error-hidden marks the message under a field, and in these
+   forms the only one is an empty required field. The general message above the button (#submit-error) keeps its own text */
+.error-hidden.error-show{font-size:0!important}
+.error-hidden.error-show::after{content:"צריך למלא את השדה הזה";font-size:15px}

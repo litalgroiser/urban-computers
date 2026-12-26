@@ -24,7 +24,15 @@ while read -r key value; do wp option update "$key" "$value"; done <<'OPTIONS'
 timezone_string Asia/Jerusalem
 blog_public 0
 woocommerce_email_base_color #7c3aed
-woocommerce_email_background_color #f7f7fa
+woocommerce_email_background_color #f5f0ff
+woocommerce_email_auto_sync_with_theme no
+woocommerce_email_body_background_color #ffffff
+woocommerce_email_text_color #44485a
+woocommerce_email_footer_text_color #6d6980
+woocommerce_email_header_image http://localhost:8080/wp-content/plugins/urban-configurator/assets/brand/logo.png
+woocommerce_email_header_image_width 240
+woocommerce_email_header_alignment center
+woocommerce_email_footer_text אורבן מחשבים · חנות הדגמה. שום תשלום כאן אינו אמיתי, ושום מחשב לא נשלח.
 default_comment_status closed
 woocommerce_currency ILS
 woocommerce_currency_pos right_space

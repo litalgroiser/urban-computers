@@ -15,6 +15,7 @@ function since(d: Date | null) {
   return hours < 48 ? `${hours} שעות` : `${Math.floor(hours / 24)} ימים`;
 }
 
+const count = (n: number, one: string, many: string) => (n === 1 ? one : `${n} ${many}`);
 const isClosed = (b: Build) => b.order_status === 'refunded' || b.order_status === 'cancelled';
 const isStopped = (b: Build) => Boolean(b.hold_reason) || isClosed(b);
 
@@ -59,7 +60,7 @@ export default async function Page() {
     <main>
       <AutoRefresh />
       <h1>לוח המעבדה</h1>
-      <p className="summary">{builds.length} מחשבים בלוח · {attention.length} תקועים או מוקפאים · {held.length} הזמנות נעצרו לפני המעבדה</p>
+      <p className="summary">{count(builds.length, 'מחשב אחד', 'מחשבים')} בלוח · {count(attention.length, 'אחד תקוע או מוקפא', 'תקועים או מוקפאים')} · {count(held.length, 'הזמנה אחת נעצרה', 'הזמנות נעצרו')} לפני המעבדה</p>
       <p className="summary">מחשב נחשב תקוע כשעבר הזמן המותר לשלב. הזמנים הם הנחה שלנו, ואפשר לשנות אותם בטבלת ההגדרות.</p>
 
       <section aria-labelledby="attention">

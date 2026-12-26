@@ -42,7 +42,7 @@
           "appendAttribution": false,
           "buttonLabel": "להכין טיוטה",
           "path": "email-to-draft",
-          "customCss": "body { direction: rtl; }\n.card, .card p, .card label, .card li, input, textarea, select { text-align: right; }\n.card ul { padding: 0 20px 0 0; }"
+          "customCss": "/* The style is in n8n/form.css. npm run n8n:setup puts it here */"
         }
       },
       "webhookId": "email-to-draft"
@@ -172,7 +172,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "// Everything that came from the mail or the model is escaped before it is shown\nconst esc = (s) => String(s ?? '').replace(/[&<>\"']/g, (c) => '&#' + c.charCodeAt(0) + ';');\nconst nis = (n) => Number(n).toLocaleString('he-IL', { maximumFractionDigits: 2 }) + ' ₪';\nconst r = $input.first().json.r;\nconst ai = $('Read the answer').first().json;\nconst list = (a) => '<ul>' + a.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>';\nconst refs = [...new Set(r.lines.map((l) => l.build_ref))];\nconst lines = refs.map((ref) => '<p><strong>' + (refs.length > 1 ? 'הרכב ' + esc(ref) : 'מה הוזמן') + '</strong></p>'\n  + list(r.lines.filter((l) => l.build_ref === ref).map((l) => l.name + ' × ' + l.qty + ', ' + nis(l.total)))).join('');\nconst html = '<div dir=\"rtl\" style=\"text-align:right\">' + (lines ? lines + '<p><strong>סך הכול לפי המחירון: ' + nis(r.total) + '</strong></p>' : '')\n  + (r.issues.length ? '<p><strong>בעיות בכללים:</strong></p>' + list(r.issues) : '')\n  + (ai.unclear.length ? '<p><strong>לברר עם הלקוח:</strong></p>' + list(ai.unclear) : '')\n  + '<p><strong>המייל המקורי:</strong></p><p style=\"white-space:pre-wrap\">' + esc($('Paste the mail').first().json['טקסט המייל']) + '</p></div>';\nconst plain = [...r.issues, ...ai.unclear].map((x) => '• ' + x).join('\\n');\nreturn [{ json: { html, plain, ok: r.issues.length === 0, lines: r.lines, total: r.total, issues: r.issues, ...ai } }];"
+        "jsCode": "// Everything that came from the mail or the model is escaped before it is shown\nconst esc = (s) => String(s ?? '').replace(/[&<>\"']/g, (c) => '&#' + c.charCodeAt(0) + ';');\nconst nis = (n) => Number(n).toLocaleString('he-IL', { maximumFractionDigits: 2 }) + ' ₪';\nconst r = $input.first().json.r;\nconst ai = $('Read the answer').first().json;\nconst list = (a) => '<ul>' + a.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>';\nconst refs = [...new Set(r.lines.map((l) => l.build_ref))];\n// n8n removes style and class from this HTML, so n8n/form.css styles the plain tags\nconst title = (t) => '<h3>' + t + '</h3>';\nconst row = (tag, a, b) => '<tr><' + tag + '>' + esc(a) + '</' + tag + '><' + tag + '>' + esc(b) + '</' + tag + '></tr>';\nconst lines = refs.map((ref) => title(refs.length > 1 ? 'הרכב ' + esc(ref) : 'מה הוזמן') + '<table><tbody>'\n  + r.lines.filter((l) => l.build_ref === ref).map((l) => row('td', l.name + ' × ' + l.qty, nis(l.total))).join('') + '</tbody></table>').join('');\nconst html = (lines ? lines + '<table><tbody>' + row('th', 'סך הכול לפי המחירון:', nis(r.total)) + '</tbody></table>' : '')\n  + (r.issues.length ? title('בעיות בכללים:') + list(r.issues) : '')\n  + (ai.unclear.length ? title('לברר עם הלקוח:') + list(ai.unclear) : '')\n  + title('המייל המקורי:') + '<pre>' + esc($('Paste the mail').first().json['טקסט המייל']) + '</pre>';\nconst plain = [...r.issues, ...ai.unclear].map((x) => '• ' + x).join('\\n');\nreturn [{ json: { html, plain, ok: r.issues.length === 0, lines: r.lines, total: r.total, issues: r.issues, ...ai } }];"
       }
     },
     {
@@ -247,7 +247,7 @@
             },
             {
               "fieldLabel": "מה עושים?",
-              "fieldType": "dropdown",
+              "fieldType": "radio",
               "requiredField": true,
               "fieldOptions": {
                 "values": [
@@ -267,7 +267,7 @@
           "formTitle": "טיוטה לאישור",
           "formDescription": "ה־AI הכין את הטיוטה. צריך להשוות אותה למייל לפני שמאשרים.",
           "buttonLabel": "שמירה",
-          "customCss": "body { direction: rtl; }\n.card, .card p, .card label, .card li, input, textarea, select { text-align: right; }\n.card ul { padding: 0 20px 0 0; }"
+          "customCss": "/* The style is in n8n/form.css. npm run n8n:setup puts it here */"
         }
       },
       "webhookId": "urban-rep-decides"
@@ -382,7 +382,7 @@
         "completionTitle": "=הזמנה {{ $('Create the order').first().json.number }} נוצרה",
         "completionMessage": "=ההזמנה מחכה לתשלום, ותעבור למעבדה רק אחריו.\nסך הכול: {{ $('Create the order').first().json.total }} ₪",
         "options": {
-          "customCss": "body { direction: rtl; }\n.card, .card p, .card label, .card li, input, textarea, select { text-align: right; }\n.card ul { padding: 0 20px 0 0; }"
+          "customCss": "/* The style is in n8n/form.css. npm run n8n:setup puts it here */"
         }
       },
       "webhookId": "urban-order-created"
@@ -428,7 +428,7 @@
         "completionTitle": "לא נוצרה הזמנה",
         "completionMessage": "הטיוטה נסגרה.",
         "options": {
-          "customCss": "body { direction: rtl; }\n.card, .card p, .card label, .card li, input, textarea, select { text-align: right; }\n.card ul { padding: 0 20px 0 0; }"
+          "customCss": "/* The style is in n8n/form.css. npm run n8n:setup puts it here */"
         }
       },
       "webhookId": "urban-nothing-created"
@@ -474,7 +474,7 @@
         "completionTitle": "אי אפשר ליצור הזמנה עדיין",
         "completionMessage": "=מה צריך לברר או לתקן:\n{{ $('Show the draft').first().json.plain }}\n\nאחרי הבירור מדביקים את המייל שוב עם התשובה של הלקוח, או מקלידים הזמנה בחנות.",
         "options": {
-          "customCss": "body { direction: rtl; }\n.card, .card p, .card label, .card li, input, textarea, select { text-align: right; }\n.card ul { padding: 0 20px 0 0; }"
+          "customCss": "/* The style is in n8n/form.css. npm run n8n:setup puts it here */"
         }
       },
       "webhookId": "urban-draft-blocked"
@@ -494,7 +494,7 @@
         "completionTitle": "לא הצלחנו להכין טיוטה",
         "completionMessage": "שירות ה־AI לא זמין או החזיר תשובה לא תקינה. לא נוצרה הזמנה. אפשר לנסות שוב בעוד דקה, או להקליד את ההזמנה בחנות.",
         "options": {
-          "customCss": "body { direction: rtl; }\n.card, .card p, .card label, .card li, input, textarea, select { text-align: right; }\n.card ul { padding: 0 20px 0 0; }"
+          "customCss": "/* The style is in n8n/form.css. npm run n8n:setup puts it here */"
         }
       },
       "webhookId": "urban-model-unavailable"

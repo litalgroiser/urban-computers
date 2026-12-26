@@ -32,13 +32,13 @@ const paste = async (mail) => {
   return { p, page };
 };
 const fill = (p, label, value) => p.evaluate((l, v) => {
-  const group = [...document.querySelectorAll('.form-group')].find((g) => g.innerText.includes(l)); const e = group.querySelector('input,select');
-  e.value = e.tagName === 'SELECT' ? [...e.options].find((o) => o.text === v).value : v;
+  const group = [...document.querySelectorAll('.form-group')].find((g) => g.innerText.includes(l)); const e = group.querySelector('input');
+  e.value = v;
   for (const t of ['input', 'change']) e.dispatchEvent(new Event(t, { bubbles: true }));
 }, label, value);
 // The text appears before the page scripts are ready, and a click in that moment sends the form in the wrong format
 const ready = async (p) => { await p.waitForFunction(() => document.readyState === 'complete', { polling: 100 }); await p.waitForNetworkIdle({ idleTime: 500 }); };
-const decide = async (p, choice, done) => { await ready(p); await fill(p, 'מה עושים?', choice); await p.$eval('#submit-btn', (b) => b.click()); return until(p, done); };
+const decide = async (p, choice, done) => { await ready(p); await p.evaluate((c) => [...document.querySelectorAll('.multiselect-checkbox')].find((x) => x.value === c).click(), choice); await p.$eval('#submit-btn', (b) => b.click()); return until(p, done); };
 const lastEvent = async (decision) => (await db.query("select id, details from urban.events where kind = 'ai_draft' and details->>'decision' = $1 order by id desc limit 1", [decision])).rows[0];
 
 let passed = 0, failed = 0;

@@ -14,6 +14,14 @@ class Urban_Theme
             wp_enqueue_script('wc-cart-fragments'); // keeps the number on the cart button up to date
         }, 100);
         add_filter('body_class', fn ($classes) => [...$classes, 'urban-shop']);
+        // The logo in the browser tab, on the admin login page and in every mail the shop sends
+        add_action('wp_head', [self::class, 'icon']);
+        add_action('admin_head', [self::class, 'icon']);
+        add_action('login_head', [self::class, 'icon']);
+        add_action('login_enqueue_scripts', [self::class, 'login_style']);
+        add_filter('login_headerurl', fn () => home_url('/'));
+        add_filter('login_headertext', fn () => 'אורבן מחשבים');
+        add_filter('woocommerce_email_styles', [self::class, 'email_style'], 20);
         add_filter('woocommerce_add_to_cart_fragments', fn ($f) => $f + ['a.urban-cart-link' => self::cart_link()]);
         // In the cart a computer stands out and its parts are listed under it
         add_filter('woocommerce_cart_item_class', fn ($class, $item) => isset($item['urban'])
@@ -32,6 +40,54 @@ class Urban_Theme
         }
     }
 
+    private static function asset(string $file): string
+    {
+        return plugin_dir_url(__DIR__) . 'assets/' . $file;
+    }
+
+    /** The logo mark and the name. The name is text, so it stays sharp and readable by screen readers. */
+    private static function logo(string $tag, string $href = ''): string
+    {
+        return sprintf('<%1$s class="urban-logo"%2$s><img src="%3$s" alt="" width="38" height="38"><strong>אורבן <span>מחשבים</span></strong></%1$s>',
+            $tag, $href ? ' href="' . esc_url($href) . '"' : '', esc_url(self::asset('brand/logo-mark.svg')));
+    }
+
+    public static function icon(): void
+    {
+        printf('<link rel="icon" type="image/svg+xml" href="%s">' . "\n", esc_url(self::asset('brand/logo-mark.svg')));
+    }
+
+    /** The WordPress login page in the shop colors, with our logo instead of the WordPress one */
+    public static function login_style(): void
+    {
+        $file = 'assets/shop.css';
+        wp_enqueue_style('urban-login', plugin_dir_url(__DIR__) . $file, [], filemtime(plugin_dir_path(__DIR__) . $file));
+        wp_add_inline_style('urban-login', sprintf('.login h1 a{background-image:url(%s)}', esc_url(self::asset('brand/logo.png'))));
+    }
+
+    /**
+     * Mail clients ignore most CSS, so this keeps to what they support: fonts with safe fallbacks, colors and corners.
+     * Not bolder than 700: above it Windows picks Arial Black, which has no Hebrew letters.
+     */
+    public static function email_style(string $css): string
+    {
+        return $css . '
+#inner_wrapper{border:1px solid #e4d6fd;border-radius:24px!important}
+#template_container{border:0!important;box-shadow:none!important}
+#body_content hr{display:none}
+.email-order-item-thumbnail{display:none}
+#template_header_image img{max-width:240px;height:auto}
+#body_content,#body_content_inner,#body_content_inner td,#body_content_inner th,.td,.address{font-family:Rubik,Assistant,Arial,Helvetica,sans-serif!important;color:#44485a}
+h1,h2,h3,.email-order-detail-heading{font-family:Rubik,Arial,Helvetica,sans-serif!important;color:#0a0a0f!important;font-weight:700!important}
+#template_header h1{color:#0a0a0f!important}
+.td,.address{border-color:#ece9f4!important}
+.order-totals-total td,.order-totals-total th{color:#7c3aed!important;font-weight:700}
+a{color:#7c3aed}
+#template_footer td{background:#150d2b;border-radius:0 0 23px 23px}
+#template_footer #credit{border:0;color:#d5cdea!important}
+#template_footer #credit p{color:#d5cdea!important}';
+    }
+
     private static function cart_link(): string
     {
         $count = 0; // computers, not parts
@@ -47,7 +103,7 @@ class Urban_Theme
         ?>
 <a class="skip-link screen-reader-text" href="#content">דילוג לתוכן</a>
 <div class="urban-bar">
-  <a class="urban-logo" href="<?php echo esc_url(home_url('/')); ?>">אורבן <span>מחשבים</span></a>
+  <?php echo self::logo('a', home_url('/')); // phpcs:ignore -- escaped inside ?>
   <nav aria-label="ראשי">
     <a href="<?php echo esc_url(home_url('/')); ?>"<?php echo is_front_page() ? ' aria-current="page"' : ''; ?>>הרכבת מחשב</a>
     <a href="<?php echo esc_url(wc_get_page_permalink('myaccount')); ?>"<?php echo is_account_page() ? ' aria-current="page"' : ''; ?>>החשבון שלי</a>
@@ -60,7 +116,7 @@ class Urban_Theme
     public static function footer(): void
     {
         ?>
-<p class="urban-logo">אורבן <span>מחשבים</span></p>
+<?php echo self::logo('p'); // phpcs:ignore -- escaped inside ?>
 <p>חנות הדגמה. שום תשלום כאן אינו אמיתי, ושום מחשב לא נשלח.</p>
         <?php
     }

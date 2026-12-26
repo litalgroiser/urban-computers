@@ -23,7 +23,8 @@
     "test:shop": "node --env-file=.env scripts/test-shop.mjs",
     "test:flow": "node --env-file=.env scripts/test-flow.mjs",
     "test:lab": "node --env-file=.env scripts/test-lab.mjs",
-    "test:email": "node --env-file=.env scripts/test-email.mjs"
+    "test:email": "node --env-file=.env scripts/test-email.mjs",
+    "brand": "node scripts/make-brand.mjs"
   },
   "dependencies": {
     "pg": "^8.23.1",

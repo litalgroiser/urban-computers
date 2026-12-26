@@ -24,6 +24,15 @@ if (!process.env.GEMINI_API_KEY) console.log('GEMINI_API_KEY is missing, so 06-e
 n8n(['import:credentials', '--input=/dev/stdin'], JSON.stringify(credentials));
 const files = fs.readdirSync('n8n/workflows').filter((f) => f.endsWith('.json')).sort();
 const workflows = files.map((f) => JSON.parse(fs.readFileSync(`n8n/workflows/${f}`, 'utf8')));
+// Every form page gets the shop look from n8n/form.css, with the logo and fonts inside it
+const data = (type, file) => `data:${type};base64,${fs.readFileSync(file).toString('base64')}`;
+const fonts = 'shop/plugins/urban-configurator/assets/fonts';
+const marks = { LOGO: data('image/png', 'brand/logo.png'), ASSISTANT_HEBREW: data('font/woff2', `${fonts}/assistant-hebrew.woff2`),
+  ASSISTANT_LATIN: data('font/woff2', `${fonts}/assistant-latin.woff2`), RUBIK_HEBREW: data('font/woff2', `${fonts}/rubik-hebrew.woff2`) };
+const formCss = fs.readFileSync('n8n/form.css', 'utf8').replace(/__([A-Z_]+)__/g, (m, k) => marks[k] ?? m);
+for (const n of workflows.flatMap((w) => w.nodes)) {
+  if (['n8n-nodes-base.formTrigger', 'n8n-nodes-base.form'].includes(n.type)) n.parameters.options = { ...n.parameters.options, customCss: formCss };
+}
 n8n(['import:workflow', '--input=/dev/stdin'], JSON.stringify(workflows));
 // n8n publishes a workflow only after everything it points at. Up to three at a time, because each command starts slowly.
 const publish = (w) => new Promise((done, fail) => {
