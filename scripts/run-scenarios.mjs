@@ -128,7 +128,7 @@ try {
     const all = async () => (await one(`select to_jsonb(o) as o, (select jsonb_agg(to_jsonb(b) order by b.id) from urban.builds b where b.order_id = o.id) as b, (select count(*)::int from urban.refunds where order_id = o.id) as r,
       (select count(*)::int from urban.events where order_id = o.id) as e from urban.orders o where id = $1`, [id]));
     const before = await all();
-    await assert.rejects(db.query('select urban.apply_refund(999999999,$1,350,now(),$2)', [first.id, '[{"woo_line_id":1,"qty":1,"amount":350}]']), /not in the order/);
+    await assert.rejects(db.query('select urban.apply_refund(999999999,$1,350,now(),$2)', [first.id, '[{"woo_line_id":999999999,"qty":1,"amount":350}]']), /not in the order/);
     assert.deepEqual(await all(), before); return 'ההחזר כבר נרשם, ואז התקלה ביטלה הכול. ההזמנה, המחשב, ההחזרים והיומן זהים';
   });
   await scenario(12, 'n8n כבוי בזמן הזמנה', '`02-reconcile` משלימה אחרי ההפעלה', async () => {

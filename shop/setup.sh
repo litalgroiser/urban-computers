@@ -2,20 +2,22 @@
 # Sets up the whole shop through WP-CLI. Safe to run again. Run with: npm run shop:setup
 set -eu
 wp() { command wp --quiet "$@"; }
+# Downloads from wordpress.org sometimes fail for a moment
+retry() { for i in 1 2 3; do "$@" && return 0; echo "retrying: $*"; sleep 5; done; return 1; }
 
 if ! wp core is-installed 2>/dev/null; then
   printf '%s\n' "$SHOP_ADMIN_PASSWORD" | wp core install --url=http://localhost:8080 --title='אורבן מחשבים' \
     --admin_user=admin --admin_email=admin@urban.example --prompt=admin_password --skip-email >/dev/null
 fi
 
-wp plugin is-installed woocommerce || wp plugin install woocommerce
+wp plugin is-installed woocommerce || retry wp plugin install woocommerce
 wp plugin is-active woocommerce || wp plugin activate woocommerce
-wp theme is-installed storefront || wp theme install storefront
+wp theme is-installed storefront || retry wp theme install storefront
 wp theme is-active storefront || wp theme activate storefront
-wp language core is-installed he_IL || wp language core install he_IL
+wp language core is-installed he_IL || retry wp language core install he_IL
 wp site switch-language he_IL 2>/dev/null || true
-wp language plugin install woocommerce he_IL || true
-wp language theme install storefront he_IL || true
+retry wp language plugin install woocommerce he_IL || true
+retry wp language theme install storefront he_IL || true
 wp plugin is-active urban-configurator || wp plugin activate urban-configurator
 
 while read -r key value; do wp option update "$key" "$value"; done <<'OPTIONS'
