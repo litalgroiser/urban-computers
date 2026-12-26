@@ -18,6 +18,7 @@
     "test:flow": "node --env-file=.env scripts/test-flow.mjs",
     "lab:build": "node --env-file=.env scripts/lab.mjs build",
     "lab": "node --env-file=.env scripts/lab.mjs",
+    "scenarios": "node --env-file=.env scripts/run-scenarios.mjs",
     "test:email": "node --env-file=.env scripts/test-email.mjs",
     "test:lab": "node --env-file=.env scripts/test-lab.mjs"
   },

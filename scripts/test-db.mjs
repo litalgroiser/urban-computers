@@ -118,6 +118,11 @@ try {
     await refused('select urban.apply_refund(3,$1,99999,now())', [o.woo]);
     assert.equal((await q('select count(*)::int as n from urban.refunds where order_id = $1', [o.id]))[0].n, 0);
     assert.equal((await q('select hold_reason from urban.orders where id = $1', [o.id]))[0].hold_reason, null);
+    // The very last step fails, after the refund, the deal and the lab were already changed
+    const all = async () => (await q("select (select jsonb_agg(to_jsonb(x)) from urban.orders x) o, (select jsonb_agg(to_jsonb(x) order by id) from urban.builds x) b, (select count(*)::int from urban.refunds) r, (select count(*)::int from urban.events) e, (select jsonb_agg(to_jsonb(x) order by id) from urban.outbox x) q"))[0];
+    await q("create function pg_temp.fail() returns trigger language plpgsql as $f$ begin raise exception 'planned failure'; end $f$");
+    await q('create trigger planned before insert on urban.events for each row execute function pg_temp.fail()');
+    const before = await all(); await refused('select urban.apply_refund(4,$1,$2,now())', [o.woo, o.total]); assert.deepEqual(await all(), before);
   });
   await test('10 a price rise does not affect an older order', async () => {
     const o = await order([OFFICE, ['RAM-16', 1, 350]]); await q(`update urban.orders set created_at = now() - interval '1 day' where id = $1`, [o.id]);
@@ -311,6 +316,16 @@ try {
     const r = load('data/mock/urban-mock-renamed.xlsx', '--source', 'mock', '--mapping', 'tests/fixtures/mapping-renamed.json');
     assert.equal(r.new_customers + r.new_opportunities, 0); assert.match(r.notes.join(), /Notes/);
     const after = await counts(); assert.equal(after.c, before.c); assert.equal(after.o, before.o); assert.equal(after.s, before.s + 150);
+  });
+  await check('15 mock data is replaced by the workbook, orders and their customers stay', async () => {
+    const o = woo(9001, [OFFICE]); await ingest(o); // a new shop customer
+    const [m] = await q("select id from urban.customers where source = 'mock' limit 1"); await q('update urban.orders set customer_id = $1 where woo_order_id = 9001', [m.id]);
+    const before = await counts(); const look = JSON.parse(run('clean-mock.mjs')); assert.match(look.mode, /nothing removed/); assert.deepEqual(await counts(), before);
+    const done = JSON.parse(run('clean-mock.mjs', ['--apply'])); assert.equal(done.kept_because_of_orders, 1); assert.equal(await n('opportunities'), 0);
+    assert.equal(await n('orders'), 1); assert.equal(await n('customers', "source = 'mock'"), 1); assert.equal(await n('order_lines'), 1);
+    const r = load('data/mock/urban-mock-renamed.xlsx', '--source', 'excel', '--mapping', 'tests/fixtures/mapping-renamed.json');
+    assert.equal(r.new_customers, before.c - 2); assert.equal(await n('opportunities', "source = 'excel'"), before.o); // all but the kept one and the shop one
+    assert.match(run('profile.mjs', ['data/mock/urban-mock-renamed.xlsx', '--mapping', 'tests/fixtures/mapping-renamed.json']), /Notes/);
   });
   await db.end();
 } catch (e) {
