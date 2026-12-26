@@ -22,3 +22,7 @@ add_action('phpmailer_init', function ($mailer) {
 });
 
 add_filter('wp_mail_from', fn () => 'shop@urban.example');
+
+// By default WooCommerce turns a webhook off after several failures in a row, and it stays off after n8n is back.
+// Here it stays on: 02-reconcile brings what was missed, and new orders arrive at once again.
+add_filter('woocommerce_max_webhook_delivery_failures', fn () => PHP_INT_MAX);
