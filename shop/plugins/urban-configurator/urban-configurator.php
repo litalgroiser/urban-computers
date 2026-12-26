@@ -10,6 +10,7 @@ defined('ABSPATH') || exit;
 require __DIR__ . '/includes/class-urban-rules.php';
 require __DIR__ . '/includes/class-urban-cart.php';
 require __DIR__ . '/includes/class-urban-page.php';
+require __DIR__ . '/includes/class-urban-theme.php';
 
 add_action('before_woocommerce_init', function () {
     if (class_exists(\Automattic\WooCommerce\Utilities\FeaturesUtil::class)) {
@@ -25,6 +26,7 @@ add_action('plugins_loaded', function () {
     add_filter('woocommerce_payment_gateways', fn ($list) => [...$list, 'Urban_Test_Gateway']);
     Urban_Cart::init();
     Urban_Page::init();
+    Urban_Theme::init();
     if (defined('WP_CLI') && WP_CLI) {
         require __DIR__ . '/includes/class-urban-cli.php';
         WP_CLI::add_command('urban', 'Urban_CLI');

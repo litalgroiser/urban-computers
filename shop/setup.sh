@@ -23,6 +23,8 @@ wp plugin is-active urban-configurator || wp plugin activate urban-configurator
 while read -r key value; do wp option update "$key" "$value"; done <<'OPTIONS'
 timezone_string Asia/Jerusalem
 blog_public 0
+woocommerce_email_base_color #7c3aed
+woocommerce_email_background_color #f7f7fa
 default_comment_status closed
 woocommerce_currency ILS
 woocommerce_currency_pos right_space
@@ -32,6 +34,8 @@ woocommerce_calc_taxes no
 woocommerce_enable_coupons no
 woocommerce_manage_stock no
 woocommerce_enable_guest_checkout yes
+woocommerce_enable_shipping_calc no
+woocommerce_checkout_privacy_policy_text הפרטים ישמשו לטיפול בהזמנה בלבד. זו חנות הדגמה, אז עדיף למלא פרטים מומצאים.
 woocommerce_coming_soon no
 woocommerce_allow_tracking no
 woocommerce_show_marketplace_suggestions no

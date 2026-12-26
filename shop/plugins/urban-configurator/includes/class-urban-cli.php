@@ -43,6 +43,7 @@ class Urban_CLI
         // Classic cart and checkout: the test payment method and our hooks work there without extra code
         $cart = $this->page('cart', 'סל', '[woocommerce_cart]');
         $checkout = $this->page('checkout', 'קופה', '[woocommerce_checkout]');
+        update_option('woocommerce_myaccount_page_id', $this->page('my-account', 'החשבון שלי', '[woocommerce_my_account]'));
         update_option('woocommerce_cart_page_id', $cart);
         update_option('woocommerce_checkout_page_id', $checkout);
         update_option('show_on_front', 'page');
