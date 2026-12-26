@@ -6,5 +6,7 @@ node_modules/
 .next/
 # Private working guide, kept local until the owner decides otherwise
 URBAN-BUILD.md
+# Study pages made for the owner, not part of the submission
+guide/
 next-env.d.ts
 *.tsbuildinfo
