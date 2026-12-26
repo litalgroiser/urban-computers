@@ -231,6 +231,22 @@ try {
     await ingest({ ...o, status: 'completed' }); assert.equal((await next()).length, 0);
   });
 
+  await test('lab board: what waits for what, late work, arrival and closing', async () => {
+    await q('set local role urban_app');
+    const o = woo(7001, [OFFICE, ['RAM-16', 1, 350], ['WIN-LIC', 1, 590]]); const a = await ingest(o);
+    const board = async () => (await q('select * from urban.lab_board'))[0];
+    let b = await board(); assert.equal(b.step, 'order_parts'); assert.equal(b.overdue, false); assert.equal(b.extras, 'רישיון Windows');
+    await refused('select urban.parts_arrived($1)', [b.build_id], 'NOT_ORDERED');
+    await q(advance, [b.step_id]); b = await board(); assert.match(b.waiting_for, /רכיבים: .*זיכרון/);
+    await q('select urban.parts_arrived($1,$2)', [b.build_id, b.parts[0].id]); await refused('select urban.parts_arrived($1,$2)', [b.build_id, b.parts[0].id], 'ALREADY_DONE');
+    await q('select urban.parts_arrived($1)', [b.build_id]); b = await board(); assert.equal(b.waiting_for, 'המעבדה');
+    await q("update urban.build_steps set started_at = now() - interval '25 hours' where id = $1", [b.step_id]); assert.equal((await board()).overdue, true);
+    await refused('select urban.close_build($1)', [b.build_id], 'ORDER_ACTIVE');
+    await ingestRefund(7001, refundJson(77, 3740)); b = await board(); assert.match(b.waiting_for, /החזר מלא/); assert.equal(b.overdue, false);
+    await q('select urban.close_build($1)', [b.build_id]); assert.equal(await board(), undefined);
+    await ingest(woo(7002, [OFFICE, ['INSTALL', 1, 250]])); assert.match((await q('select * from urban.lab_held_orders'))[0].issues, /Windows/); assert.ok(a);
+  });
+
   // Import: these commit, on the throwaway database only
   const counts = async () => (await q(`select (select count(*)::int from urban.customers) c, (select count(*)::int from urban.opportunities) o,
     (select count(*)::int from urban.staging_rows) s, (select count(*)::int from urban.customer_matches) m`))[0];

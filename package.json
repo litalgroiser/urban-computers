@@ -15,11 +15,17 @@
     "test:shop": "node --env-file=.env scripts/test-shop.mjs",
     "crm:setup": "node --env-file=.env scripts/setup-crm.mjs",
     "n8n:setup": "node --env-file=.env scripts/setup-n8n.mjs",
-    "test:flow": "node --env-file=.env scripts/test-flow.mjs"
+    "test:flow": "node --env-file=.env scripts/test-flow.mjs",
+    "lab:build": "node --env-file=.env scripts/lab.mjs build",
+    "lab": "node --env-file=.env scripts/lab.mjs",
+    "test:lab": "node --env-file=.env scripts/test-lab.mjs"
   },
   "dependencies": {
     "pg": "^8.23.1",
     "read-excel-file": "^9.3.32",
     "write-excel-file": "^4.1.23"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^26.3.0"
   }
 }

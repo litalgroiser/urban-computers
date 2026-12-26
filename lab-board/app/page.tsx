@@ -1,0 +1,85 @@
+import { readBoard, type Build } from '../lib/db';
+import { ActionButton, AutoRefresh } from './controls';
+
+export const dynamic = 'force-dynamic';
+
+const STEP: Record<string, string> = { order_parts: 'הזמנת רכיבים', assemble: 'הרכבה', install: 'התקנה', test: 'בדיקה', ship: 'משלוח' };
+const PART = { needed: 'צריך להזמין', ordered: 'הוזמן', arrived: 'הגיע' };
+const date = (d: Date) => d.toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', timeZone: 'Asia/Jerusalem' });
+
+function since(d: Date | null) {
+  if (!d) return '';
+  const minutes = Math.max(0, Math.floor((Date.now() - d.getTime()) / 60_000));
+  if (minutes < 60) return `${minutes} דקות`;
+  const hours = Math.floor(minutes / 60);
+  return hours < 48 ? `${hours} שעות` : `${Math.floor(hours / 24)} ימים`;
+}
+
+const isClosed = (b: Build) => b.order_status === 'refunded' || b.order_status === 'cancelled';
+const isStopped = (b: Build) => Boolean(b.hold_reason) || isClosed(b);
+
+function Card({ b }: { b: Build }) {
+  const stopped = isStopped(b);
+  const waitingParts = b.parts.filter((p) => p.status === 'ordered');
+  return (
+    <article className={stopped ? 'stopped' : b.overdue ? 'overdue' : undefined} data-order={b.woo_order_id}>
+      <header>
+        <h3>{b.base_name}</h3>
+        <p>הזמנה <bdi>{b.order_number}</bdi>{Number(b.computers) > 1 && `, מחשב ${b.seq} מתוך ${b.computers}`} · {b.customer ?? 'לקוח לא ידוע'} · {date(b.ordered_at)}</p>
+      </header>
+      {stopped && <p className="badge">מוקפא</p>}
+      {!stopped && b.overdue && <p className="badge">תקוע: {since(b.started_at)} בשלב, והזמן המותר הוא {b.max_hours} שעות</p>}
+      <p className="waiting"><strong>מחכה ל:</strong> {b.waiting_for}{!stopped && b.started_at && !b.overdue && <span> · {since(b.started_at)}</span>}</p>
+      <ol className="steps">
+        {b.steps.map((s) => <li key={s.step} className={s.done ? 'done' : s.step === b.step ? 'now' : undefined} aria-current={s.step === b.step ? 'step' : undefined}>{STEP[s.step]}</li>)}
+      </ol>
+      <ul className="parts">
+        {b.parts.map((p) => (
+          <li key={p.id} data-status={p.status}>
+            <span>{p.name}{p.qty > 1 && ` × ${p.qty}`}</span><small>{PART[p.status]}</small>
+            {p.status === 'ordered' && !isClosed(b) && waitingParts.length > 1 && <ActionButton action="arrived" id={b.build_id} part={p.id} label="הגיע" quiet />}
+          </li>
+        ))}
+      </ul>
+      {b.extras && <p className="extras">כולל: {b.extras}</p>}
+      <footer>
+        {!isClosed(b) && waitingParts.length > 0 && <ActionButton action="arrived" id={b.build_id} label={waitingParts.length > 1 ? 'כל הרכיבים הגיעו' : 'הרכיב הגיע'} quiet />}
+        {!stopped && b.step_id && b.step && <ActionButton action="finish" id={b.step_id} label={`סיום שלב: ${STEP[b.step]}`} />}
+        {isClosed(b) && <ActionButton action="close" id={b.build_id} label={b.status === 'return_pending' ? 'המחשב חזר, להוריד מהלוח' : 'העבודה נעצרה, להוריד מהלוח'} />}
+      </footer>
+    </article>
+  );
+}
+
+export default async function Page() {
+  const { builds, held } = await readBoard();
+  const attention = builds.filter((b) => isStopped(b) || b.overdue);
+  const rest = builds.filter((b) => !isStopped(b) && !b.overdue);
+  return (
+    <main>
+      <AutoRefresh />
+      <h1>לוח המעבדה</h1>
+      <p className="summary">{builds.length} מחשבים בלוח · {attention.length} תקועים או מוקפאים · {held.length} הזמנות נעצרו לפני המעבדה</p>
+      <p className="summary">מחשב נחשב תקוע כשעבר הזמן המותר לשלב. הזמנים הם הנחה שלנו, ואפשר לשנות אותם בטבלת ההגדרות.</p>
+
+      <section aria-labelledby="attention">
+        <h2 id="attention">תקוע, ולמה</h2>
+        {attention.length + held.length === 0 && <p className="empty">שום דבר לא תקוע כרגע.</p>}
+        {held.map((o) => (
+          <article key={o.woo_order_id} className="held" data-order={o.woo_order_id}>
+            <h3>הזמנה <bdi>{o.order_number}</bdi> עוד לא הגיעה למעבדה</h3>
+            <p>{o.customer ?? 'לקוח לא ידוע'} · {date(o.ordered_at)}</p>
+            <p className="waiting"><strong>מחכה ל:</strong> תיקון של נציג. {o.issues}</p>
+          </article>
+        ))}
+        <div className="grid">{attention.map((b) => <Card key={b.build_id} b={b} />)}</div>
+      </section>
+
+      <section aria-labelledby="rest">
+        <h2 id="rest">בעבודה, מההזמנה הישנה לחדשה</h2>
+        {rest.length === 0 && <p className="empty">אין מחשבים בעבודה. הזמנה ששולמה תופיע כאן לבד.</p>}
+        <div className="grid">{rest.map((b) => <Card key={b.build_id} b={b} />)}</div>
+      </section>
+    </main>
+  );
+}
