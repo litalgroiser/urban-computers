@@ -45,7 +45,8 @@ function Card({ b }: { b: Build }) {
       {b.extras && <p className="extras">כולל: {b.extras}</p>}
       <footer>
         {!isClosed(b) && waitingParts.length > 0 && <ActionButton action="arrived" id={b.build_id} label={waitingParts.length > 1 ? 'כל הרכיבים הגיעו' : 'הרכיב הגיע'} quiet />}
-        {!stopped && b.step_id && b.step && <ActionButton action="finish" id={b.step_id} label={`סיום שלב: ${STEP[b.step]}`} />}
+        {/* The key clears an old "parts are missing" refusal as soon as a part arrives */}
+        {!stopped && b.step_id && b.step && <ActionButton key={b.parts.map((p) => p.status).join()} action="finish" id={b.step_id} label={`סיום שלב: ${STEP[b.step]}`} />}
         {isClosed(b) && <ActionButton action="close" id={b.build_id} label={b.status === 'return_pending' ? 'המחשב חזר, להוריד מהלוח' : 'העבודה נעצרה, להוריד מהלוח'} />}
       </footer>
     </article>

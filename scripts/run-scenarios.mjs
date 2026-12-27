@@ -142,11 +142,7 @@ try {
 } finally {
   // A checkout that failed in the middle may have left an order that is not in the list
   for (const o of await api('GET', `orders?search=${RUN}&per_page=50&status=any`)) if (o.billing.email === `${RUN}@example.com`) created.add(o.id);
-  for (const id of created) {
-    const o = await api('GET', `orders/${id}`); const found = await mails(`הזמנה ${o.number}`);
-    if (found.length) await fetch(`${MAIL}/messages`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ IDs: found.map((m) => m.ID) }) });
-    await api('DELETE', `orders/${id}?force=true`);
-  }
+  for (const id of created) await api('DELETE', `orders/${id}?force=true`);
   console.log(`test orders removed: ${created.size}, left in the database: ${await cleanDatabase(db, [...created])}`);
   await db.end();
 }

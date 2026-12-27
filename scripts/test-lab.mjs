@@ -6,7 +6,6 @@ import { RUN, api, cleanDatabase } from './lib/shop.mjs';
 import { connect } from './lib/db.mjs';
 
 const BOARD = 'http://127.0.0.1:3000';
-const MAIL = 'http://127.0.0.1:8025/api/v1';
 const shot = process.argv.find((a) => a.startsWith('--shot='))?.slice(7);
 if (!(await fetch(BOARD).catch(() => null))?.ok) { console.error('The lab board is not running. Start it with: npm run lab'); process.exit(1); }
 
@@ -99,11 +98,7 @@ try {
   ]);
 } finally {
   await browser.close();
-  for (const o of created) {
-    const found = (await (await fetch(`${MAIL}/search?query=${encodeURIComponent(`subject:"הזמנה ${o.number}"`)}`)).json()).messages;
-    if (found.length) await fetch(`${MAIL}/messages`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ IDs: found.map((m) => m.ID) }) });
-    await api('DELETE', `orders/${o.id}?force=true`);
-  }
+  for (const o of created) await api('DELETE', `orders/${o.id}?force=true`);
   console.log(`test orders removed: ${created.length}, left in the database: ${await cleanDatabase(db, created.map((o) => o.id))}`);
   await db.end();
 }

@@ -56,7 +56,20 @@ export const crm = async (method, path) => {
 };
 export const inCrm = async (entity, urbanId) => (await crm('GET', `${entity}?where[0][type]=equals&where[0][attribute]=cUrbanId&where[0][value]=${urbanId}`)).list;
 
-// Removes the given test orders of this run from Postgres and the CRM, after they were deleted in the shop.
+// Deletes the mails about these orders from the test mailbox: to this customer, and to the staff with the order number in the subject.
+export async function cleanMails(email, ids) {
+  const box = 'http://127.0.0.1:8025/api/v1', found = new Set();
+  for (const query of [`to:${email}`, ...ids.map((id) => `subject:"${id}"`)]) {
+    for (const m of (await (await fetch(`${box}/search?limit=200&query=${encodeURIComponent(query)}`)).json()).messages) {
+      const about = !m.Subject.startsWith('דוח בוקר') && ids.some((id) => new RegExp(`(^|\\D)${id}(\\D|$)`).test(m.Subject)); // the report has sums, not order numbers
+      if (about || m.To.some((t) => t.Address === email)) found.add(m.ID);
+    }
+  }
+  if (found.size) await fetch(`${box}/messages`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ IDs: [...found] }) });
+  return found.size;
+}
+
+// Removes the given test orders of this run from Postgres, the CRM and the mailbox, after they were deleted in the shop.
 export async function cleanDatabase(db, ids) {
   await new Promise((r) => setTimeout(r, 3000)); // let messages that are already on the way finish
   // Let the CRM sync finish with these records first. A record it is sending now would be created after the cleanup.
@@ -75,5 +88,6 @@ export async function cleanDatabase(db, ids) {
   await Promise.all([...orders.flatMap((o) => [['Opportunity', o.id], ['Task', o.id]]), ...customers.map((c) => ['Contact', c.id])].map(async ([entity, id]) => {
     for (const x of await inCrm(entity, id)) await crm('DELETE', `${entity}/${x.id}`);
   }));
+  await cleanMails(`${RUN}@example.com`, ids);
   return (await db.query('select count(*)::int as n from urban.orders where woo_order_id = any($1)', [ids])).rows[0].n;
 }

@@ -56,6 +56,6 @@ for (let i = 0; ; i++) {
   await new Promise((r) => setTimeout(r, 1000));
 }
 // The shop creates its webhooks paused. n8n is listening now, so they can be turned on.
-const hooks = spawnSync('docker', ['compose', 'run', '--rm', '-T', 'wp', 'urban', 'webhooks_status', 'active'], { encoding: 'utf8' });
+const hooks = spawnSync('docker', ['compose', 'run', '--rm', '--no-deps', '-T', 'wp', 'urban', 'webhooks_status', 'active'], { encoding: 'utf8' });
 if (hooks.status !== 0 || !hooks.stdout.includes('order.created=active')) throw new Error(`The shop webhooks were not turned on. Run npm run shop:setup first. ${hooks.stderr.slice(-300)}`);
 console.log(`n8n: ${credentials.length} credentials, ${workflows.length} workflows published`);
