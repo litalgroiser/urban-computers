@@ -25,7 +25,7 @@ try {
       [['BASE-OFFICE', { 'RAM-16': 4 }], 4200, ['RAM_LIMIT']],
       [['BASE-OFFICE', { 'COOL-LIQ': 1 }], 3400, ['GAMING_ONLY']],
       [['BASE-GAMING', { 'GPU-MID': 1 }], 7800, ['ALREADY_INCLUDED']],
-      [['BASE-OFFICE', { 'INSTALL': 1, 'WIN-LIC': 1, 'WARRANTY-3Y': 1 }], 3920, []],
+      [['BASE-OFFICE', { 'INSTALL': 1, 'WIN-LIC': 1, 'WARRANTY-3Y': 1 }], 4004, []],
     ];
     for (const [input, total, codes] of cases) {
       const q = await c.quote(...input);

@@ -15,7 +15,7 @@ for (const { sheet, data } of await readXlsx(file)) {
   const m = Object.values(mapping.sheets).find((s) => s.sheet === sheet.trim());
   const columns = (data[0] ?? []).map((h, i) => String(h ?? `column ${i + 1}`).trim());
   console.log(`\n${sheet}: ${rows.length} rows${m ? '' : ' (not in the mapping)'}`);
-  const mapped = m ? Object.values(m.fields).map((f) => f.column) : [];
+  const mapped = m ? Object.values(m.fields).flatMap((f) => (f.type === 'join' ? f.parts.map((p) => p.column) : f.column)) : [];
   console.table(columns.map((name, i) => {
     const values = rows.map((r) => r[i]).filter((v) => v !== null && v !== undefined && String(v).trim() !== '');
     const count = {}; for (const v of values) { const k = String(v instanceof Date ? v.toISOString().slice(0, 10) : v).trim(); count[k] = (count[k] ?? 0) + 1; }

@@ -121,7 +121,7 @@ class Urban_Page
         <select name="<?php echo esc_attr($name); ?>"><?php for ($i = 0; $i <= $max; $i++) : ?><option value="<?php echo $i; ?>" <?php selected($parts[$code] ?? 0, $i); ?>><?php echo $i; ?></option><?php endfor; ?></select>
         <?php endif; ?>
         <span><strong><?php echo esc_html($c['name']); ?></strong><small class="urban-why" aria-live="polite"></small></span>
-        <b><?php echo esc_html(isset($c['price']) ? $price($c['price']) : "{$c['percentOfHardware']}% ממחיר המחשב"); ?></b></label>
+        <b><?php echo esc_html(isset($c['price']) ? $price($c['price']) : "{$c['percentOfComputer']}% ממחיר המחשב"); ?></b></label>
       <?php endforeach; ?>
     </div></fieldset>
     <?php endforeach; ?>

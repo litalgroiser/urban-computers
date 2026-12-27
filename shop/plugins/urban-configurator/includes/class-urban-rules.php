@@ -48,7 +48,7 @@ class Urban_Rules
         $b = $catalog['bases'][$base];
         $errors = [];
         $lines = [$base => ['qty' => 1, 'price' => (float) $b['price']]];
-        $hardware = (float) $b['price'];
+        $computer = (float) $b['price'];
         $ram = $b['ramGb'];
 
         foreach ($parts as $code => $qty) {
@@ -73,16 +73,16 @@ class Urban_Rules
             $ram += ($part['ramGb'] ?? 0) * $qty;
             if (isset($part['price'])) {
                 $lines[$code] = ['qty' => $qty, 'price' => (float) $part['price']];
-                $hardware += $part['kind'] === 'hardware' ? $part['price'] * $qty : 0;
+                $computer += $part['price'] * $qty;
             }
         }
         if ($ram > $b['maxRamGb']) {
             $errors[] = ['code' => 'RAM_LIMIT', 'component' => 'RAM-16', 'message' => "הזיכרון יגיע ל־{$ram}GB, והמקסימום בדגם הזה הוא {$b['maxRamGb']}GB."];
         }
-        // Percentage items are priced last, from the base and the physical parts
+        // Percentage items are priced last, from everything else in the computer, installation and license included
         foreach ($parts as $code => $qty) {
-            if (isset($catalog['components'][$code]['percentOfHardware']) && $qty >= 1) {
-                $lines[$code] = ['qty' => $qty, 'price' => round($hardware * $catalog['components'][$code]['percentOfHardware'] / 100, 2)];
+            if (isset($catalog['components'][$code]['percentOfComputer']) && $qty >= 1) {
+                $lines[$code] = ['qty' => $qty, 'price' => round($computer * $catalog['components'][$code]['percentOfComputer'] / 100, 2)];
             }
         }
         $total = array_sum(array_map(fn ($l) => $l['qty'] * $l['price'], $lines));

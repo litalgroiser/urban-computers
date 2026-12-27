@@ -1,8 +1,11 @@
 // Runs migrations, catalog, import and rule tests on a throwaway local Postgres. Never touches Supabase.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import assert from 'node:assert/strict';
 import pg from 'pg';
+import writeXlsx from 'write-excel-file/node';
 
 const docker = (...a) => execFileSync('docker', a, { encoding: 'utf8' }).trim();
 const id = docker('run', '-d', '--rm', '-e', 'POSTGRES_PASSWORD=test', '-p', '127.0.0.1::5432', 'postgres:17-alpine');
@@ -75,6 +78,9 @@ try {
   await test('5 gaming with warranty is valid', async () => {
     const o = await order([GAMING, ['GPU-HIGH', 1, 2200], ['COOL-LIQ', 1, 600], ['WARRANTY-3Y', 1, 870]]); assert.equal(o.total, 9570);
     assert.equal((await process_(o)).result, 'released');
+    // Installation and license count too, as in every deal of the sales workbook
+    assert.equal((await process_(await order([OFFICE, ['INSTALL', 1, 250], ['WIN-LIC', 1, 590], ['WARRANTY-3Y', 1, 364]]))).result, 'released');
+    assert.deepEqual(codes(await process_(await order([OFFICE, ['INSTALL', 1, 250], ['WIN-LIC', 1, 590], ['WARRANTY-3Y', 1, 280]]))), ['PRICE_MISMATCH']);
   });
   await test('6 RAM limits: office 3 yes 4 no, gaming 6 yes 7 no', async () => {
     for (const [base, n, ok] of [[OFFICE, 3, true], [OFFICE, 4, false], [GAMING, 6, true], [GAMING, 7, false]])
@@ -291,6 +297,7 @@ try {
     const check = async (...computers) => (await q('select urban.check_draft($1::jsonb) as r', [JSON.stringify({ computers })]))[0].r;
     const c = (base, quantity, ...parts) => ({ base, quantity, parts: parts.map(([code, n = 1]) => ({ code, quantity: n })) });
     const good = await check(c('BASE-GAMING', 1, ['GPU-HIGH'], ['COOL-LIQ'], ['WARRANTY-3Y'])); assert.deepEqual([good.total, good.issues], [9570, []]);
+    const full = await check(c('BASE-OFFICE', 2, ['INSTALL'], ['WIN-LIC'], ['WARRANTY-3Y'])); assert.deepEqual([full.total, full.issues], [8008, []]);
     assert.deepEqual((await check(c('BASE-OFFICE', 3, ['WARRANTY-3Y'], ['RAM-16', 2]), c('BASE-GAMING', 1))).issues, []);
     assert.match((await check(c('BASE-OFFICE', 1, ['GPU-MID']))).issues.join(), /750W/); assert.match((await check(c('BASE-OFFICE', 1, ['HACK']))).issues.join(), /HACK/);
     assert.match((await check(c('BASE-OFFICE', 1, ['RAM-16', 4]))).issues.join(), /64GB/); assert.equal((await check()).issues.length, 1);
@@ -326,6 +333,27 @@ try {
     const r = load('data/mock/urban-mock-renamed.xlsx', '--source', 'excel', '--mapping', 'tests/fixtures/mapping-renamed.json');
     assert.equal(r.new_customers, before.c - 2); assert.equal(await n('opportunities', "source = 'excel'"), before.o); // all but the kept one and the shop one
     assert.match(run('profile.mjs', ['data/mock/urban-mock-renamed.xlsx', '--mapping', 'tests/fixtures/mapping-renamed.json']), /Notes/);
+  });
+  await check('the sales workbook: deals follow the customer number, a repeated customer is merged, a refund in the notes reopens the deal', async () => {
+    const m = JSON.parse(fs.readFileSync('scripts/mapping-excel.json', 'utf8')).sheets, file = `${fs.mkdtempSync(path.join(os.tmpdir(), 'urban-'))}/sales.xlsx`;
+    const heads = Object.values(m).map((x) => [x.sheet, Object.values(x.fields).flatMap((f) => (f.type === 'join' ? f.parts.map((p) => p.column) : f.column))]);
+    const day = new Date('2026-10-02'), closed = new Date('2026-10-15');
+    const deal = (key, ref, stage, amount, note) => [key, ref, 'חברה בדויה', 'משרדי', 64, 'בינוני', 'כן', '2TB', 'לא', 'כן', 'כן', 'לא', 3, amount, stage, 'מור', day, closed, note];
+    const rows = [
+      [['C-1', 'לקוחה בדויה', 'חברה בדויה', '0529000001', 'New.Customer@example.com', 'מור', day], ['C-2', 'לקוחה בדויה', null, '052 9000001', null, 'מור', day]],
+      [['L-901', 'ליד בדוי', '0529000002', null, 'מחשב משרדי', 'חדש', null, day, 'רוצה 40 מחשבים']],
+      [deal('O-901', 'C-2', 'נסגר – זכייה', '7,290 ש"ח', null), deal('O-902', 'C-1', 'נסגר – זכייה', 7260, 'בוצע החזר כספי מלא'), deal('O-903', 'L-901', 'הצעה נשלחה', 5000, null), deal('O-904', 'C-9', 'משא ומתן', 5000, null)]];
+    const cell = (v) => (v === null ? null : v instanceof Date ? { value: v, type: Date, format: 'dd/mm/yyyy' } : { value: v, type: typeof v === 'number' ? Number : String });
+    await writeXlsx(heads.map(([sheet, head], i) => ({ sheet, data: [head, ...rows[i]].map((r) => r.map(cell)) }))).toFile(file);
+    const r = load(file, '--source', 'excel', '--mapping', 'scripts/mapping-excel.json');
+    assert.deepEqual([r.new_customers, r.new_opportunities, r.sheets.customers.merged], [1, 4, 1]); assert.match(r.pending.join(), /C-9/); assert.equal(r.pending.length, 1);
+    const got = Object.fromEntries((await q("select o.*, o.closed_on::text as closed, c.full_name from urban.opportunities o left join urban.customers c on c.id = o.customer_id where source_key ~ ':[OL]-90[1-4]$' and o.import_batch_id = (select id from urban.import_batches where file_name = 'sales.xlsx')")).map((x) => [x.source_key.split(':')[1], x]));
+    assert.equal(got['O-901'].amount, '7290.00'); assert.equal(got['O-901'].full_name, 'לקוחה בדויה'); assert.equal(got['O-901'].closed, '2026-10-15');
+    assert.equal(got['O-901'].title, 'מחשב משרדי, 64GB, כרטיס מסך בינוני, ספק 750W, אחסון נוסף 2TB, התקנה, רישיון Windows, כמות 3');
+    assert.equal(got['O-902'].status, 'in_progress'); assert.equal(got['O-903'].customer_id, null); assert.equal(got['O-903'].phone, got['L-901'].phone);
+    const [{ c, d, l }] = await q("select urban.crm_record('customer', $1) as c, urban.crm_record('opportunity', $2) as d, urban.crm_record('lead', $3) as l", [got['O-901'].customer_id, got['O-902'].id, got['L-901'].id]);
+    assert.equal(c.body.cUrbanTotal, 7290); assert.match(c.body.cUrbanPurchases, /15\/10\/2026.*משרדי/); assert.match(d.body.cUrbanNote, /החזר כספי מלא/); assert.match(l.body.description, /40 מחשבים/);
+    fs.rmSync(path.dirname(file), { recursive: true });
   });
   await db.end();
 } catch (e) {

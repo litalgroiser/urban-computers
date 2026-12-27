@@ -16,6 +16,6 @@
     "COOL-LIQ": { "name": "קירור נוזלי", "price": 600, "kind": "hardware", "maxPerBuild": 1, "onlyBase": "BASE-GAMING" },
     "INSTALL": { "name": "התקנה והגדרה", "price": 250, "kind": "service", "maxPerBuild": 1, "requires": ["WIN-LIC"] },
     "WIN-LIC": { "name": "רישיון Windows", "price": 590, "kind": "license", "maxPerBuild": 1 },
-    "WARRANTY-3Y": { "name": "אחריות מורחבת ל־3 שנים", "percentOfHardware": 10, "kind": "warranty", "maxPerBuild": 1 }
+    "WARRANTY-3Y": { "name": "אחריות מורחבת ל־3 שנים", "percentOfComputer": 10, "kind": "warranty", "maxPerBuild": 1 }
   }
 }

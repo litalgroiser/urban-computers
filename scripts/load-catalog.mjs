@@ -23,11 +23,11 @@ try {
   const newPrices = await transaction(db, async () => {
     let changed = 0;
     for (const c of components) {
-      await db.query(`insert into urban.components (code, name, kind, ram_gb, max_ram_gb, max_per_build, percent_of_hardware)
+      await db.query(`insert into urban.components (code, name, kind, ram_gb, max_ram_gb, max_per_build, percent_of_computer)
         values ($1,$2,$3,$4,$5,$6,$7) on conflict (code) do update set name = excluded.name, kind = excluded.kind,
         ram_gb = excluded.ram_gb, max_ram_gb = excluded.max_ram_gb, max_per_build = excluded.max_per_build,
-        percent_of_hardware = excluded.percent_of_hardware`,
-      [c.code, c.name, c.kind, c.ramGb ?? 0, c.maxRamGb ?? null, c.maxPerBuild ?? null, c.percentOfHardware ?? null]);
+        percent_of_computer = excluded.percent_of_computer`,
+      [c.code, c.name, c.kind, c.ramGb ?? 0, c.maxRamGb ?? null, c.maxPerBuild ?? null, c.percentOfComputer ?? null]);
       if (c.price === undefined) continue;
       const { rowCount } = await db.query(`insert into urban.component_prices (component_code, valid_from, price)
         select $1::text, case when exists (select 1 from urban.component_prices where component_code = $1) then now() else '-infinity' end, $2::numeric

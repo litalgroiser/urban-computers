@@ -1,0 +1,66 @@
+{
+  "statusValues": {
+    "חדש": "new",
+    "בטיפול": "in_progress",
+    "לא רלוונטי": "lost",
+    "הצעה נשלחה": "in_progress",
+    "משא ומתן": "in_progress",
+    "נסגר – זכייה": "won",
+    "נסגר – הפסד": "lost"
+  },
+  "sheets": {
+    "customers": {
+      "sheet": "לקוחות",
+      "fields": {
+        "key": { "column": "מזהה לקוח", "type": "text", "required": true },
+        "name": { "column": "שם איש קשר", "type": "text", "required": true },
+        "company": { "column": "חברה", "type": "text" },
+        "phone": { "column": "טלפון", "type": "phone" },
+        "email": { "column": "אימייל", "type": "email" },
+        "owner": { "column": "נציג", "type": "text" },
+        "date": { "column": "לקוח מאז", "type": "date" }
+      }
+    },
+    "leads": {
+      "sheet": "לידים",
+      "fields": {
+        "key": { "column": "מזהה ליד", "type": "text", "required": true },
+        "name": { "column": "שם מלא", "type": "text", "required": true },
+        "phone": { "column": "טלפון", "type": "phone" },
+        "email": { "column": "אימייל", "type": "email" },
+        "title": { "column": "מתעניין ב", "type": "text" },
+        "status": { "column": "סטטוס", "type": "status", "required": true },
+        "owner": { "column": "נציג", "type": "text" },
+        "date": { "column": "תאריך כניסה", "type": "date" },
+        "note": { "column": "הערות", "type": "text" }
+      }
+    },
+    "opportunities": {
+      "sheet": "הזדמנויות",
+      "reopenWhenNoteHas": "החזר כספי מלא",
+      "fields": {
+        "key": { "column": "מזהה הזדמנות", "type": "text", "required": true },
+        "ref": { "column": "לקוח / ליד", "type": "text", "required": true },
+        "name": { "column": "שם", "type": "text", "required": true },
+        "title": { "type": "join", "parts": [
+          { "column": "דגם", "text": "מחשב {}" },
+          { "column": "זיכרון (GB)", "text": "{}GB" },
+          { "column": "כרטיס מסך", "text": "כרטיס מסך {}", "skip": ["מובנה"] },
+          { "column": "ספק 750W", "text": "ספק 750W", "skip": ["לא", "כלול"] },
+          { "column": "אחסון נוסף", "text": "אחסון נוסף {}" },
+          { "column": "קירור נוזלי", "text": "קירור נוזלי", "skip": ["לא"] },
+          { "column": "התקנה", "text": "התקנה", "skip": ["לא"] },
+          { "column": "רישיון Windows", "text": "רישיון Windows", "skip": ["לא"] },
+          { "column": "אחריות מורחבת", "text": "אחריות מורחבת", "skip": ["לא"] },
+          { "column": "כמות", "text": "כמות {}", "skip": ["1"] }
+        ] },
+        "amount": { "column": "סכום (₪)", "type": "amount" },
+        "status": { "column": "שלב", "type": "status", "required": true },
+        "owner": { "column": "נציג", "type": "text" },
+        "date": { "column": "תאריך פתיחה", "type": "date" },
+        "closed": { "column": "תאריך סגירה", "type": "date" },
+        "note": { "column": "הערות", "type": "text" }
+      }
+    }
+  }
+}
