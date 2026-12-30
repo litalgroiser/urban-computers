@@ -285,8 +285,10 @@ body.urban-shop.urban-shop .urban-thanks h2{margin:0 0 8px;color:#fff;font-size:
 .urban-thanks p{margin:0 0 30px;font-size:1.2rem}
 .urban-thanks .urban-waiting{margin:0;padding:16px 20px;border:1px solid rgba(255,196,107,.6);border-radius:18px;background:rgba(245,158,11,.16);color:#ffd79a;font-weight:600}
 .urban-thanks ol{display:flex;margin:0;padding:0;list-style:none;counter-reset:s}
-.urban-thanks li{position:relative;flex:1;counter-increment:s;color:#fff;font-weight:600;line-height:1.3;text-align:center}
-.urban-thanks li:before{content:counter(s);position:relative;z-index:1;display:grid;place-items:center;width:42px;height:42px;margin:0 auto 10px;border-radius:50%;background:var(--u-purple);font:700 1.1rem var(--u-head)}
+.urban-thanks li{position:relative;flex:1;counter-increment:s;color:#bdb2d8;font-weight:600;line-height:1.3;text-align:center}
+.urban-thanks li:before{content:counter(s);position:relative;z-index:1;display:grid;place-items:center;width:42px;height:42px;margin:0 auto 10px;border:2px solid rgba(255,255,255,.35);box-sizing:border-box;border-radius:50%;font:700 1.1rem var(--u-head)}
+.urban-thanks li[aria-current]{color:#fff}
+.urban-thanks li[aria-current]:before{border-color:var(--u-purple);background:var(--u-purple);box-shadow:0 0 0 6px rgba(124,58,237,.35)}
 .urban-thanks li+li:after{content:"";position:absolute;top:20px;right:calc(-50% + 21px);width:calc(100% - 42px);height:2px;background:rgba(255,255,255,.28)}
 .urban-builds{display:flex;justify-content:center}
 .urban-computer{position:relative;flex:0 1 480px;min-width:0;margin:-14px 0 -20px}

@@ -6,6 +6,8 @@ class Urban_Order
 {
     private const STEPS = ['הזמנת רכיבים', 'הרכבה', 'בדיקה', 'משלוח'];
     private const RECEIVED = ['customer_processing_order', 'customer_on_hold_order'];
+    private const DELIVERY = 'המשלוח יגיע עד 7 ימי עסקים.';
+    private static bool $received_mail = false; // true while the "order received" mail is being written
 
     public static function init(): void
     {
@@ -42,6 +44,9 @@ class Urban_Order
         add_filter('woocommerce_email_order_items_args', fn ($args) => ['show_image' => true] + $args);
         add_filter('woocommerce_order_item_thumbnail', [self::class, 'mail_thumbnail'], 10, 2);
         add_action('woocommerce_email_header', [self::class, 'mail_opening'], 20, 2);
+        add_action('woocommerce_email_footer', function () { self::$received_mail = false; });
+        add_filter('gettext_woocommerce', fn ($text, $source) => self::$received_mail && $source === 'Here’s a reminder of what you’ve ordered:' ? '' : $text, 10, 2);
+        add_filter('woocommerce_get_order_item_totals', [self::class, 'shipping_row']);
     }
 
     private static function code($item): string
@@ -127,7 +132,7 @@ class Urban_Order
     <?php else : ?>
     <h2>תודה, <?php echo esc_html($order->get_billing_first_name()); ?>!</h2>
     <p>ההזמנה עוברת למעבדה.</p>
-    <ol><?php foreach (self::STEPS as $step) : ?><li><?php echo esc_html($step); ?></li><?php endforeach; ?></ol>
+    <ol><?php foreach (self::STEPS as $i => $step) : ?><li<?php echo $i ? '' : ' aria-current="step"'; // a new order is always at the first step ?>><?php echo esc_html($step); ?></li><?php endforeach; ?></ol>
     <?php endif; ?>
   </div>
   <div class="urban-builds"><?php echo self::computers($order, 3); // phpcs:ignore -- escaped inside ?></div>
@@ -146,17 +151,25 @@ class Urban_Order
         return $url ? sprintf('<img src="%s" width="72" height="58" alt="" style="display:block;border:0;margin:0">', esc_url($url)) : '';
     }
 
-    /** The picture and the next steps, at the top of the mail that says the order was received. */
+    /** WooCommerce prints free shipping twice in a mail: the name of the method, and "free". Here it is printed once. */
+    public static function shipping_row(array $rows): array
+    {
+        if (isset($rows['shipping']['meta']) && $rows['shipping']['meta'] === $rows['shipping']['value']) {
+            unset($rows['shipping']['meta']);
+        }
+        if (isset($rows['shipping']) && self::$received_mail) {
+            $rows['shipping']['value'] .= '<br><small>' . self::DELIVERY . '</small>';
+        }
+        return $rows;
+    }
+
+    /** The picture at the top of the mail that says the order was received. */
     public static function mail_opening($heading, $email = null): void
     {
-        if (!$email || !in_array($email->id, self::RECEIVED, true)) {
+        self::$received_mail = $email && in_array($email->id, self::RECEIVED, true);
+        if (!self::$received_mail) {
             return;
         }
         printf('<img src="%s" width="536" alt="מחשב פתוח עם כל הרכיבים שלו" style="display:block;width:100%%;max-width:536px;height:auto;border:0;border-radius:20px;margin:0 0 22px">', esc_url(self::mail_image('hero.jpg')));
-        echo '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 26px"><tr>';
-        foreach (self::STEPS as $i => $step) {
-            printf('<td width="25%%" align="center" valign="top" style="padding:0 4px;text-align:center;font-size:14px;line-height:1.35;color:#0a0a0f"><table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 8px"><tr><td width="38" height="38" align="center" style="width:38px;height:38px;padding:0;border-radius:19px;background:#7c3aed;color:#ffffff;font-size:17px;font-weight:700;text-align:center">%d</td></tr></table>%s</td>', $i + 1, esc_html($step));
-        }
-        echo '</tr></table>';
     }
 }

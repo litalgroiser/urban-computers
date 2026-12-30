@@ -119,6 +119,20 @@ try {
     const orders = await mine(); assert.equal(orders.length, before + 1); assert.equal(newest(orders).status, 'processing');
   });
 
+  await test('the mail to the customer: shipping once with the delivery time, no steps', async () => {
+    const box = 'http://127.0.0.1:8025/api/v1';
+    let mail;
+    for (let i = 0; i < 20 && !mail; i++) {
+      const { messages } = await (await fetch(`${box}/search?query=${encodeURIComponent(`to:${RUN}@example.com`)}`)).json();
+      mail = messages.find((m) => m.Subject.includes('התקבלה'));
+      if (!mail) await new Promise((r) => setTimeout(r, 1000));
+    }
+    assert.ok(mail, 'no mail');
+    const text = (await (await fetch(`${box}/message/${mail.ID}`)).json()).HTML.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    assert.match(text, /משלוח: משלוח חינם המשלוח יגיע עד 7 ימי עסקים\./);
+    assert.doesNotMatch(text, /הזמנת רכיבים|חינם!|הנה רשימת הפרטים/);
+  });
+
   await test('page is Hebrew, right to left, and products cannot be browsed', async () => {
     const html = await new Customer().html('/');
     assert.match(html, /<html[^>]*dir="rtl"[^>]*lang="he-IL"/); assert.match(html, /הרכבת מחשב/);
