@@ -1,7 +1,7 @@
 // Sets up EspoCRM: Urban fields and layouts, shekels, reps and a limited API user. Safe to run again. Prints no secrets.
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { connect } from './lib/db.mjs';
 
 const REPS = [['dana', 'דנה'], ['rep-a', 'נציג דמה א'], ['rep-b', 'נציג דמה ב']];
@@ -26,10 +26,24 @@ run(['-u', 'www-data', 'crm', 'sh', '-c', 'mkdir -p custom/Espo/Custom && tar -x
 const look = spawnSync('tar', ['-cf', '-', '-C', 'crm/client', 'css', 'fonts', 'img'], { maxBuffer: 1e7 });
 if (look.status !== 0) throw new Error(`tar failed: ${look.stderr}`);
 run(['-u', 'www-data', 'crm', 'sh', '-c', 'mkdir -p client/custom && tar -xf - -C client/custom'], look.stdout);
+// The address of the style file changes with its content. Without this, browsers keep showing the previous design
+const version = createHash('sha256').update(fs.readFileSync('crm/client/css/urban.css')).digest('hex').slice(0, 10);
+run(['-u', 'www-data', 'crm', 'sed', '-i', `s/urban\\.css/urban.css?v=${version}/`, 'custom/Espo/Custom/Resources/metadata/app/client.json']);
 run(['-u', 'www-data', 'crm', 'php', 'command.php', 'rebuild']);
 
-await crm('PUT', 'Settings', { currencyList: ['ILS'], defaultCurrency: 'ILS', baseCurrency: 'ILS', timeZone: 'Asia/Jerusalem', dateFormat: 'DD/MM/YYYY',
+await crm('PUT', 'Settings', { currencyList: ['ILS'], defaultCurrency: 'ILS', currencyDecimalPlaces: null, baseCurrency: 'ILS', timeZone: 'Asia/Jerusalem', dateFormat: 'DD/MM/YYYY',
   timeFormat: 'HH:mm', phoneNumberPreferredCountryList: ['il'], applicationName: 'אורבן מחשבים' });
+// The home page: the latest deals and customers of the whole company, instead of the personal activity of the user, which is empty here
+const cell = (...names) => names.map((name) => ({ name, ...(name === 'name' && { link: true }) }));
+const latest = (id, title, entityType, sortBy, x, rows) => ({
+  place: { id, name: 'Records', x, y: 0, width: 2, height: 6 },
+  options: { title, entityType, displayRecords: 10, sortBy, sortDirection: 'desc', autorefreshInterval: 1, expandedLayout: { rows } },
+});
+const home = [
+  latest('urban-deals', 'עסקאות אחרונות', 'Opportunity', 'createdAt', 0, [cell('name'), cell('stage', 'amount', 'assignedUser')]),
+  latest('urban-customers', 'לקוחות אחרונים', 'Contact', 'modifiedAt', 2, [cell('name'), cell('cUrbanStatus', 'cUrbanTotal', 'assignedUser')]),
+];
+await crm('PUT', 'Settings', { dashboardLayout: [{ name: 'אורבן מחשבים', layout: home.map((d) => d.place) }], dashletsOptions: Object.fromEntries(home.map((d) => [d.place.id, d.options])) });
 // The logo on the login page and above the menu. Uploaded again only when the file changed
 const logoFile = fs.readFileSync('crm/client/img/logo.png');
 const { companyLogoId } = await crm('GET', 'Settings');

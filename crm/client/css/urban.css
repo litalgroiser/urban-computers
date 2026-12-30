@@ -48,3 +48,54 @@ body:has(#login){background:#fff radial-gradient(900px 620px at 12% 0,#efe6ff,tr
 #login .logo-container img.logo{display:inline-block;width:240px;max-width:100%;max-height:none;height:auto}
 #login .panel-body{padding:18px 28px 28px}
 #login #btn-login{min-width:120px}
+
+/* The home page: a dark opening like the shop, then the latest deals and customers as cards */
+.dashboard-header{position:relative;min-height:176px;margin:18px 0 22px;padding:16px;border-radius:28px;background:radial-gradient(420px 260px at 17% 60%,#5b2bb0,transparent 75%),radial-gradient(600px 300px at 100% 0,#331561,transparent 70%),#150d2b;box-shadow:0 30px 60px -36px rgba(40,16,96,.9)}
+.dashboard-header::before{content:"מה חדש באורבן מחשבים";position:absolute;right:36px;top:48px;left:260px;color:#fff;font:900 clamp(1.5rem,3vw,2.4rem)/1.15 Rubik,sans-serif;direction:rtl;text-align:right}
+.dashboard-header::after{content:"העסקאות והלקוחות האחרונים, במבט אחד";position:absolute;right:36px;bottom:40px;left:260px;color:#e3dcf5;font-size:1.15rem;direction:rtl;text-align:right}
+.dashboard-header>.row{position:static}
+.dashboard-header>.row::after{content:"";display:block;position:absolute;left:36px;top:4px;bottom:4px;width:210px;background:url(../img/computer.webp) center/contain no-repeat;pointer-events:none}
+.dashboard-header .dashboard-buttons{z-index:1}.dashboard-header .dashboard-buttons>.btn{color:#fff}
+.dashlet[data-name=Records]{border-radius:24px;box-shadow:0 30px 60px -44px rgba(40,16,96,.7)}
+.dashlet[data-name=Records]>.panel-heading{direction:rtl;height:auto;padding:18px 22px 10px}
+.dashlet[data-name=Records]>.panel-heading .panel-title{color:#0a0a0f;font-size:1.3rem;font-weight:800;text-align:right}
+.dashlet[data-name=Records]>.panel-heading .btn-group{float:left!important}
+.dashlet[data-name=Records] .color-icon{display:none}
+.dashlet[data-name=Records] .list-group{display:grid;gap:10px;padding:6px 14px 12px}
+.dashlet[data-name=Records] .list-row{display:grid;grid-template:"icon name amount menu" auto "icon state rep menu" auto/46px minmax(0,1fr) auto 28px;align-items:center;gap:3px 14px;padding:12px 14px;border:1px solid #ece6f8;border-radius:18px;background:#fbf9ff;direction:rtl;transition:border-color .15s,background .15s}
+.dashlet[data-name=Records] .list-row:hover{border-color:#c4b5fd;background:#f5f0ff}
+.dashlet[data-name=Records] .list-row::before{content:"\f155";grid-area:icon;display:grid;place-items:center;width:46px;height:46px;border-radius:15px;background:linear-gradient(135deg,#a855f7,#6425d0);color:#fff;font:900 1.15rem "Font Awesome 6 Free","Font Awesome 5 Free"}
+.dashlet[data-id=urban-customers] .list-row::before{content:"\f007";background:linear-gradient(135deg,#ec4899,#9333ea)}
+.dashlet[data-name=Records] .expanded-row{display:contents}
+.dashlet[data-name=Records] .cell{margin:0;padding:0}
+.dashlet[data-name=Records] [data-name=buttons]{grid-area:menu;float:none!important}
+.dashlet[data-name=Records] [data-name=name]{grid-area:name;overflow:hidden;font:700 1.08rem/1.4 Rubik,sans-serif;text-overflow:ellipsis;white-space:nowrap}
+.dashlet[data-name=Records] :is([data-name=stage],[data-name=cUrbanStatus]){grid-area:state;justify-self:start}
+.dashlet[data-name=Records] :is([data-name=amount],[data-name=cUrbanTotal]){grid-area:amount;color:#3b1780;font:800 1.12rem/1.4 Rubik,sans-serif;text-align:left;direction:ltr;unicode-bidi:isolate}
+.dashlet[data-name=Records] [data-name=cUrbanTotal]::before{content:"₪"}
+.dashlet[data-name=Records] [data-name=assignedUser]{grid-area:rep;justify-self:end;display:flex;align-items:center;gap:6px}
+.dashlet[data-name=Records] [data-name=cUrbanTotal]:has([title="0"]){visibility:hidden}
+.dashlet[data-name=Records] .show-more{margin:0 14px 14px}
+
+/* The customer card: who the customer is, the warning and the sum are seen first */
+:is(.field,.cell)[data-name=cUrbanStatus]>span,.dashlet [data-name=stage] .label{display:inline-block;padding:3px 13px;border-radius:99px;font-size:.9rem;font-weight:600}
+:is(.field,.cell)[data-name=cUrbanStatus]>span:not(.none-value){background:#ede4ff;color:#3b1780}
+#main .record .field[data-name=cUrbanWarning]:not(:has(.none-value)):not(:has(input)){padding:12px 16px;border:1px solid #f5c26b;border-radius:14px;background:#fff6e3;color:#7a4300;font-weight:600}
+#main .record .field[data-name=cUrbanWarning]:not(:has(.none-value)):not(:has(input))::before{content:"\f071";margin-inline-end:8px;color:#d97706;font:900 1rem "Font Awesome 6 Free","Font Awesome 5 Free"}
+#main .record .field[data-name=cUrbanTotal]:not(:has(input)){color:#6425d0;font:800 1.7rem/1.2 Rubik,sans-serif}
+#main .record .field[data-name=cUrbanPurchases]:not(:has(textarea)){padding:12px 18px;border-radius:16px;background:#f7f3ff;line-height:2}
+
+/* Lists of customers and deals */
+#main .list-container>.list:not(.list-expanded){margin:0 14px;overflow:hidden;border:1px solid #e4d6fd;border-radius:22px;background:#fff;box-shadow:0 30px 60px -48px rgba(40,16,96,.8)}
+#main .list>table.table{margin:0}
+#main .list>table.table>thead>tr>th{padding-block:14px;border:0;background:#f1eaff;color:#3b1780;font-weight:700}
+#main .list>table.table>thead>tr>th a{color:inherit;font-weight:700}
+#main .list>table.table>tbody>tr>td{padding-block:12px;border-color:#f0ebfa;vertical-align:middle}
+#main .list>table.table>tbody>tr:hover>td{background:#faf7ff}
+#main .list td[data-name=name] a{font-weight:600}
+#main .list td[data-name=amount]{color:#3b1780;font-weight:700}
+#main .list td[data-name=cUrbanWarning]{color:#8a4b00;font-weight:600}
+#main .list .label{padding:4px 13px;border-radius:99px;font-weight:600}
+/* "64GB" inside a Hebrew name keeps its order */
+[data-name=name] a,.field[data-name=name],.header-title{unicode-bidi:plaintext}
+#main .record .field[data-name=amount]:not(:has(input)){color:#6425d0;font:800 1.7rem/1.2 Rubik,sans-serif}

@@ -4,7 +4,7 @@ type Status = Build['parts'][number]['status'];
 const LAYER: Record<string, string> = { 'PSU-750': 'psu', 'SSD-1TB': 'ssd1', 'SSD-2TB': 'ssd2', 'SSD-4TB': 'ssd4', 'GPU-MID': 'gpu-mid', 'GPU-HIGH': 'gpu-high', 'COOL-LIQ': 'liquid' };
 
 /** The computer that was ordered, from see-through layers. A part that did not arrive yet is dim. The list of parts says the same in words. */
-export function Computer({ build, components }: { build: Build; components: Map<string, Component> }) {
+export function Computer({ build, components }: { build: Pick<Build, 'base_name' | 'parts'>; components: Map<string, Component> }) {
   const base = components.get(build.base_name);
   const own: Status = build.parts.find((p) => p.name === build.base_name)?.status ?? 'arrived';
   const has = new Map<string, Status>((base?.included ?? []).map((code) => [code, own]));

@@ -191,6 +191,13 @@ try {
     await ingest(woo(5009, [OFFICE], { billing: { first_name: 'שם', last_name: 'אחר', phone: '0507654321' } }));
     assert.equal(await n('customers'), 2); assert.equal(await n('customer_matches'), 1);
   });
+  await test('intake: a returning customer completes a missing phone, and a known phone is never replaced', async () => {
+    const who = (phone, email = 'urban-test-1@example.com') => ({ billing: { first_name: 'בדיקה', last_name: 'דמה', phone, email } });
+    const phone = async () => (await q('select phone from urban.customers order by created_at limit 1'))[0].phone;
+    await ingest(woo(5010, [OFFICE], who(''))); assert.equal(await phone(), null);
+    await ingest(woo(5011, [OFFICE], who('050-7654321'))); assert.equal(await phone(), '+972507654321'); assert.equal(await n('customers'), 1);
+    await ingest(woo(5012, [OFFICE], who('052-1111111'))); assert.equal(await phone(), '+972507654321'); assert.equal(await n('customers'), 1);
+  });
 
   const refundJson = (id, amount, lines = []) => ({ id, amount: String(amount), reason: 'בדיקה', date_created_gmt: '2026-12-21T10:00:00',
     line_items: lines.map(([line, qty, total]) => ({ quantity: -qty, total: String(-total), meta_data: [{ key: '_refunded_item_id', value: String(line) }] })) });

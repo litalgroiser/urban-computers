@@ -58,8 +58,11 @@ try {
       console.log(`     refusal: ${await p.$eval(`article[data-order="${normal.id}"] [role=alert]`, (e) => e.innerText)}`);
       await click(stale, normal, 'סיום שלב: הזמנת רכיבים'); await wait('refusal on the stale screen', () => stale.$(`article[data-order="${normal.id}"] [role=alert]`), 15);
       console.log(`     refusal: ${await stale.$eval(`article[data-order="${normal.id}"] [role=alert]`, (e) => e.innerText)}`);
-      await click(p, normal, 'הגיע'); await shows(p, normal, /הרכיב הגיע/);
-      await click(p, normal, 'הרכיב הגיע'); await shows(p, normal, /מחכה ל: המעבדה/);
+      await click(p, normal, 'הגיע');
+      // The part that is left keeps its own button, next to the one for all of them
+      await wait('one part left', async () => (await card(p, normal)).buttons.filter((b) => b === 'הגיע').length === 1, 15);
+      assert.ok((await card(p, normal)).buttons.includes('כל הרכיבים הגיעו'));
+      await click(p, normal, 'הגיע'); await shows(p, normal, /מחכה ל: המעבדה/);
       for (const [now, next] of [['הרכבה', 'התקנה'], ['התקנה', 'בדיקה'], ['בדיקה', 'משלוח']]) {
         await click(p, normal, `סיום שלב: ${now}`);
         await wait(`next step ${next}`, async () => (await card(p, normal))?.buttons.includes(`סיום שלב: ${next}`), 15);
@@ -87,6 +90,20 @@ try {
     }),
     test('an order that breaks a rule is shown before it reaches the lab, with the reason', async () => {
       const c = await card(await openBoard(), held); assert.equal(c.section, 'attention'); assert.match(c.text, /750W/); assert.deepEqual(c.buttons, []);
+    }),
+    test('every number is a filter that shows exactly what it counts, and it survives a refresh', async () => {
+      const p = await openBoard();
+      for (const show of ['stuck', 'held', 'order_parts', 'assemble', 'history']) {
+        await p.goto(BOARD, { waitUntil: 'networkidle2' });
+        await p.$eval(`a[href="/?show=${show}"]`, (e) => e.click()); await wait(`filter ${show}`, () => p.$('#chosen'), 15);
+        for (const refresh of [false, true]) {
+          if (refresh) await p.reload({ waitUntil: 'networkidle2' });
+          const seen = await p.evaluate(() => { const a = document.querySelector(':is(.tiles,.line) a[aria-current]'); return { href: a.getAttribute('href'), n: Number(a.querySelector('b').innerText), cards: document.querySelectorAll('main article').length }; });
+          assert.equal(seen.href, `/?show=${show}`); assert.equal(seen.cards, Math.min(seen.n, show === 'history' ? 60 : Infinity), show);
+        }
+      }
+      await p.goto(`${BOARD}/?show=held`, { waitUntil: 'networkidle2' }); assert.ok(await card(p, held)); assert.equal(await card(p, normal), null);
+      await p.goto(`${BOARD}/?show=nothing`, { waitUntil: 'networkidle2' }); assert.ok(await card(p, held)); // an unknown filter shows everything
     }),
     test('no overflow on a phone, no database details in the browser', async () => {
       const p = await openBoard(); assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false); await p.setViewport({ width: 390, height: 800 });
