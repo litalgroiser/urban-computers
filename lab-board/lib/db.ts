@@ -18,12 +18,17 @@ export type Build = {
 };
 export type HeldOrder = { woo_order_id: string; order_number: string; customer: string | null; ordered_at: Date; issues: string | null };
 
+export type Component = { code: string; name: string; ram_gb: number; included: string[] };
+
 export async function readBoard() {
-  const [builds, held] = await Promise.all([
+  const [builds, held, components] = await Promise.all([
     pool().query<Build>('select * from urban.lab_board order by ordered_at, order_number, base_name, seq'),
     pool().query<HeldOrder>('select * from urban.lab_held_orders order by ordered_at'),
+    // Only for the pictures: which part is which, and what a base model already has inside
+    pool().query<Component>(`select c.code, c.name, c.ram_gb, coalesce((select array_agg(r.component_code) from urban.component_rules r
+      where r.rule = 'included_in_base' and r.target_code = c.code), '{}') as included from urban.components c`),
   ]);
-  return { builds: builds.rows, held: held.rows };
+  return { builds: builds.rows, held: held.rows, components: new Map(components.rows.map((c) => [c.name, c])) };
 }
 
 export const query = (sql: string, params: unknown[]) => pool().query(sql, params);

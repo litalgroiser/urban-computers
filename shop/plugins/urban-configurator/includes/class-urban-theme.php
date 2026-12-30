@@ -21,7 +21,7 @@ class Urban_Theme
         add_action('login_enqueue_scripts', [self::class, 'login_style']);
         add_filter('login_headerurl', fn () => home_url('/'));
         add_filter('login_headertext', fn () => 'אורבן מחשבים');
-        add_filter('woocommerce_email_styles', [self::class, 'email_style'], 20);
+        add_filter('woocommerce_email_styles', [self::class, 'email_style'], 20, 2);
         add_filter('woocommerce_add_to_cart_fragments', fn ($f) => $f + ['a.urban-cart-link' => self::cart_link()]);
         add_filter('the_title', fn ($title, $id = 0) => !is_admin() && $id && $id === wc_get_page_id('cart') ? 'הסל שלי' : $title, 10, 2);
         add_filter('woocommerce_price_trim_zeros', '__return_true'); // 5,900 and not 5,900.00
@@ -75,19 +75,27 @@ class Urban_Theme
      * Mail clients ignore most CSS, so this keeps to what they support: fonts with safe fallbacks, colors and corners.
      * Not bolder than 700: above it Windows picks Arial Black, which has no Hebrew letters.
      */
-    public static function email_style(string $css): string
+    public static function email_style(string $css, $email = null): string
     {
+        // The number that ties parts to a computer is for the staff. A customer sees the computers one under the other
+        $css .= $email && $email->is_customer_email() ? '.email-order-item-meta{display:none}' : '';
         return $css . '
 #inner_wrapper{border:1px solid #e4d6fd;border-radius:24px!important}
 #template_container{border:0!important;box-shadow:none!important}
 #body_content hr{display:none}
-.email-order-item-thumbnail{display:none}
+.email-order-item-thumbnail{width:84px;padding-left:12px!important}
+.urban-base>td{background:#f5f0ff}
+.urban-base>td:first-child{border-radius:0 16px 16px 0}
+.urban-base>td:last-child{border-radius:16px 0 0 16px;padding-left:14px!important}
+.urban-base .wc-product-name{font-size:18px!important}
 #template_header_image img{max-width:240px;height:auto}
 #body_content,#body_content_inner,#body_content_inner td,#body_content_inner th,.td,.address{font-family:Rubik,Assistant,Arial,Helvetica,sans-serif!important;color:#44485a}
 h1,h2,h3,.email-order-detail-heading{font-family:Rubik,Arial,Helvetica,sans-serif!important;color:#0a0a0f!important;font-weight:700!important}
 #template_header h1{color:#0a0a0f!important}
 .td,.address{border-color:#ece9f4!important}
-.order-totals-total td,.order-totals-total th{color:#7c3aed!important;font-weight:700}
+.order-totals-total td,.order-totals-total th{background:#150d2b;color:#fff!important;font-weight:700;padding:14px 18px!important}
+.order-totals-total th{border-radius:0 16px 16px 0}
+.order-totals-total td{border-radius:16px 0 0 16px}
 a{color:#7c3aed}
 #template_footer td{background:#150d2b;border-radius:0 0 23px 23px}
 #template_footer #credit{border:0;color:#d5cdea!important}

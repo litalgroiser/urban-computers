@@ -1,5 +1,6 @@
-import { readBoard, type Build } from '../lib/db';
+import { readBoard, type Build, type Component } from '../lib/db';
 import { ActionButton, AutoRefresh } from './controls';
+import { Computer } from './computer';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,23 +11,25 @@ const date = (d: Date) => d.toLocaleDateString('he-IL', { day: 'numeric', month:
 function since(d: Date | null) {
   if (!d) return '';
   const minutes = Math.max(0, Math.floor((Date.now() - d.getTime()) / 60_000));
-  if (minutes < 60) return `${minutes} דקות`;
+  if (minutes < 1) return 'עכשיו';
+  if (minutes < 60) return minutes === 1 ? 'דקה' : `${minutes} דקות`;
   const hours = Math.floor(minutes / 60);
-  return hours < 48 ? `${hours} שעות` : `${Math.floor(hours / 24)} ימים`;
+  return hours < 48 ? (hours === 1 ? 'שעה' : `${hours} שעות`) : `${Math.floor(hours / 24)} ימים`;
 }
 
-const count = (n: number, one: string, many: string) => (n === 1 ? one : `${n} ${many}`);
 const isClosed = (b: Build) => b.order_status === 'refunded' || b.order_status === 'cancelled';
 const isStopped = (b: Build) => Boolean(b.hold_reason) || isClosed(b);
 
-function Card({ b }: { b: Build }) {
+function Card({ b, components }: { b: Build; components: Map<string, Component> }) {
   const stopped = isStopped(b);
   const waitingParts = b.parts.filter((p) => p.status === 'ordered');
   return (
     <article className={stopped ? 'stopped' : b.overdue ? 'overdue' : undefined} data-order={b.woo_order_id}>
+      <Computer build={b} components={components} />
       <header>
+        <p className="order">הזמנה <bdi>{b.order_number}</bdi>{Number(b.computers) > 1 && `, מחשב ${b.seq} מתוך ${b.computers}`} · {date(b.ordered_at)}</p>
         <h3>{b.base_name}</h3>
-        <p>הזמנה <bdi>{b.order_number}</bdi>{Number(b.computers) > 1 && `, מחשב ${b.seq} מתוך ${b.computers}`} · {b.customer ?? 'לקוח לא ידוע'} · {date(b.ordered_at)}</p>
+        <p>{b.customer ?? 'לקוח לא ידוע'}</p>
       </header>
       {stopped && <p className="badge">מוקפא</p>}
       {!stopped && b.overdue && <p className="badge">תקוע: {since(b.started_at)} בשלב, והזמן המותר הוא {b.max_hours} שעות</p>}
@@ -54,18 +57,33 @@ function Card({ b }: { b: Build }) {
 }
 
 export default async function Page() {
-  const { builds, held } = await readBoard();
+  const { builds, held, components } = await readBoard();
   const attention = builds.filter((b) => isStopped(b) || b.overdue);
   const rest = builds.filter((b) => !isStopped(b) && !b.overdue);
+  const active = builds.filter((b) => !isStopped(b));
+  const toOrder = active.flatMap((b) => b.parts).filter((p) => p.status === 'needed').reduce((n, p) => n + p.qty, 0);
   return (
     <main>
       <AutoRefresh />
-      <h1>לוח המעבדה</h1>
-      <p className="summary">{count(builds.length, 'מחשב אחד', 'מחשבים')} בלוח · {count(attention.length, 'אחד תקוע או מוקפא', 'תקועים או מוקפאים')} · {count(held.length, 'הזמנה אחת נעצרה', 'הזמנות נעצרו')} לפני המעבדה</p>
-      <p className="summary">מחשב נחשב תקוע כשעבר הזמן המותר לשלב. הזמנים הם הנחה שלנו, ואפשר לשנות אותם בטבלת ההגדרות.</p>
+      <div className="top">
+        <div>
+          <h1>לוח המעבדה</h1>
+          <p className="live">מתעדכן לבד כל 20 שניות</p>
+        </div>
+        <ul className="tiles">
+          <li><b>{builds.length}</b><span>{builds.length === 1 ? 'מחשב בלוח' : 'מחשבים בלוח'}</span></li>
+          <li className={attention.length ? 'late' : undefined}><b>{attention.length}</b><span>תקועים או מוקפאים</span></li>
+          <li className={held.length ? 'held-count' : undefined}><b>{held.length}</b><span>הזמנות שנעצרו לפני המעבדה</span></li>
+          <li><b>{toOrder}</b><span>פריטים שצריך להזמין</span></li>
+        </ul>
+      </div>
+      <ol className="line" aria-label="כמה מחשבים בכל שלב">
+        {Object.entries(STEP).map(([step, name]) => { const n = active.filter((b) => b.step === step).length; return <li key={step} className={n ? 'busy' : undefined}><b>{n}</b><span>{name}</span></li>; })}
+      </ol>
 
       <section aria-labelledby="attention">
         <h2 id="attention">תקוע, ולמה</h2>
+        <p className="note">מחשב נחשב תקוע כשעבר הזמן המותר לשלב. הזמנים הם הנחה שלנו, ואפשר לשנות אותם בטבלת ההגדרות.</p>
         {attention.length + held.length === 0 && <p className="empty">שום דבר לא תקוע כרגע.</p>}
         {held.map((o) => (
           <article key={o.woo_order_id} className="held" data-order={o.woo_order_id}>
@@ -74,13 +92,14 @@ export default async function Page() {
             <p className="waiting"><strong>מחכה ל:</strong> תיקון של נציג. {o.issues}</p>
           </article>
         ))}
-        <div className="grid">{attention.map((b) => <Card key={b.build_id} b={b} />)}</div>
+        <div className="grid">{attention.map((b) => <Card key={b.build_id} b={b} components={components} />)}</div>
       </section>
 
       <section aria-labelledby="rest">
         <h2 id="rest">בעבודה, מההזמנה הישנה לחדשה</h2>
+        <p className="note">בתמונה, רכיב שעוד לא הגיע נראה עמום. הוא נדלק כשמסמנים שהגיע.</p>
         {rest.length === 0 && <p className="empty">אין מחשבים בעבודה. הזמנה ששולמה תופיע כאן לבד.</p>}
-        <div className="grid">{rest.map((b) => <Card key={b.build_id} b={b} />)}</div>
+        <div className="grid">{rest.map((b) => <Card key={b.build_id} b={b} components={components} />)}</div>
       </section>
     </main>
   );

@@ -166,6 +166,30 @@ class Urban_Page
         return is_file($path) ? plugin_dir_url(__DIR__) . $file . '?v=' . filemtime($path) : '';
     }
 
+    /** A finished picture of one computer. @param array<string, int> $parts code => quantity in the order line, the base included */
+    public static function computer(array $parts): string
+    {
+        $catalog = Urban_Rules::catalog();
+        $base = current(array_filter(array_keys($parts), [Urban_Rules::class, 'is_base']));
+        if (!$base) {
+            return '';
+        }
+        $inside = array_flip([...array_keys($parts), ...$catalog['bases'][$base]['includedCodes']]);
+        $sticks = 0;
+        foreach ($parts as $code => $quantity) {
+            $ram = $catalog['components'][$code]['ramGb'] ?? 0;
+            $sticks += $ram ? intdiv($quantity, max(1, $parts[$base])) : 0;
+            $size = $ram ?: ($size ?? 16);
+        }
+        $sticks = min(8, $sticks + intdiv($catalog['bases'][$base]['ramGb'], $size));
+        if (isset($inside['GPU-HIGH'])) {
+            unset($inside['GPU-MID']);
+        }
+        $layers = ['PSU-750' => 'psu', 'SSD-1TB' => 'ssd1', 'SSD-2TB' => 'ssd2', 'SSD-4TB' => 'ssd4', 'GPU-MID' => 'gpu-mid', 'GPU-HIGH' => 'gpu-high', 'COOL-LIQ' => 'liquid'];
+        $show = ['base', ...array_values(array_intersect_key($layers, $inside)), "ram{$sticks}" . (isset($inside['COOL-LIQ']) ? '-liquid' : '')];
+        return '<div class="urban-computer" aria-hidden="true">' . implode('', array_map(fn ($name) => self::image("pc-{$name}", 720, 600), $show)) . '</div>';
+    }
+
     /** The computer as layers: a bare one, and a see-through picture for each part. configurator.js shows what was chosen. The list below it says the same in words. */
     private static function picture(): void
     {
