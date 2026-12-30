@@ -1,0 +1,23 @@
+{
+  "view": "custom:views/dashlets/welcome",
+  "options": {
+    "fields": {
+      "title": {
+        "type": "varchar"
+      }
+    },
+    "defaults": {},
+    "layout": [
+      {
+        "rows": [
+          [
+            {
+              "name": "title"
+            },
+            false
+          ]
+        ]
+      }
+    ]
+  }
+}

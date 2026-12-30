@@ -1,0 +1,41 @@
+[
+  {
+    "label": "",
+    "rows": [
+      [
+        {
+          "name": "name",
+          "fullWidth": true
+        }
+      ],
+      [
+        {
+          "name": "status"
+        },
+        {
+          "name": "direction"
+        }
+      ],
+      [
+        {
+          "name": "dateStart"
+        },
+        {
+          "name": "duration"
+        }
+      ],
+      [
+        {
+          "name": "parent",
+          "fullWidth": true
+        }
+      ],
+      [
+        {
+          "name": "description",
+          "fullWidth": true
+        }
+      ]
+    ]
+  }
+]

@@ -264,6 +264,15 @@ try {
     await ingest(woo(6011, [OFFICE], { status: 'pending', date_paid_gmt: null }));
     const unpaid = (await q("select urban.crm_record('deal', id) as r from urban.orders where woo_order_id = 6011"))[0].r.body;
     assert.equal(unpaid.cUrbanOrderStatus, 'ממתינה לתשלום'); assert.equal(unpaid.cUrbanLab, null);
+    const open = (await q("select urban.crm_record('customer', customer_id) as r from urban.orders where woo_order_id = 6011"))[0].r.body.cUrbanOpen;
+    assert.match(open, /הזמנה .* \| ממתינה לתשלום \| 2,800 ₪/); assert.equal(open.split('\n').length, 1); // the paid order is not open
+    // The address of the order reaches the customer card and the deal. An order without one does not erase it
+    const street = { address_1: 'הרצל 5', city: 'חיפה', postcode: '3100000' };
+    await ingest(woo(6012, [OFFICE], { shipping: street }));
+    await ingest(woo(6013, [OFFICE], { shipping: { address_1: '', city: '' }, date_created_gmt: '2026-12-21T10:00:00' }));
+    assert.equal((await q("select urban.crm_record('customer', customer_id) as r from urban.orders where woo_order_id = 6013"))[0].r.body.cUrbanAddress, 'הרצל 5, חיפה, 3100000');
+    assert.match((await q("select urban.crm_record('deal', id) as r from urban.orders where woo_order_id = 6012"))[0].r.body.cUrbanCustomer, /\nהרצל 5, חיפה, 3100000$/);
+    assert.equal('cUrbanAddress' in card, false);
   });
 
   await test('lab board: what waits for what, late work, arrival and closing', async () => {

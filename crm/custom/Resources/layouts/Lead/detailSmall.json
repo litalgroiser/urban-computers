@@ -1,0 +1,33 @@
+[
+  {
+    "label": "",
+    "rows": [
+      [
+        {
+          "name": "name",
+          "fullWidth": true
+        }
+      ],
+      [
+        {
+          "name": "phoneNumber"
+        },
+        {
+          "name": "emailAddress"
+        }
+      ],
+      [
+        {
+          "name": "cUrbanInterest",
+          "fullWidth": true
+        }
+      ],
+      [
+        {
+          "name": "cRepNote",
+          "fullWidth": true
+        }
+      ]
+    ]
+  }
+]

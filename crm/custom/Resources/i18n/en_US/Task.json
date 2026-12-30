@@ -12,7 +12,8 @@
     "reminders": "תזכורות",
     "contact": "לקוח",
     "account": "חברה",
-    "isOverdue": "באיחור"
+    "isOverdue": "באיחור",
+    "cRepFollowUp": "נוצרה מתאריך לחזור ללקוח"
   },
   "options": {
     "status": {

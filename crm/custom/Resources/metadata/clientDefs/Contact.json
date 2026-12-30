@@ -1,3 +1,11 @@
 {
-  "filterList": ["__APPEND__", "buyers"]
+  "recordViews": { "list": "custom:views/contact/list" },
+  "filterList": ["__APPEND__", "buyers"],
+  "sidePanels": {
+    "detail": [
+      { "name": "activities", "reference": "activities" },
+      { "name": "history", "reference": "history" },
+      { "name": "tasks", "reference": "tasks", "view": "custom:views/contact/tasks" }
+    ]
+  }
 }

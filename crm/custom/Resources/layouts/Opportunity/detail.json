@@ -22,26 +22,7 @@
     ]
   },
   {
-    "label": "My Work",
-    "rows": [
-      [
-        {
-          "name": "cRepStatus"
-        },
-        {
-          "name": "cRepNextDate"
-        }
-      ],
-      [
-        {
-          "name": "cRepNote",
-          "fullWidth": true
-        }
-      ]
-    ]
-  },
-  {
-    "label": "",
+    "label": "The Order",
     "rows": [
       [
         {
@@ -51,25 +32,57 @@
       ],
       [
         {
-          "name": "cUrbanItems"
-        },
-        {
-          "name": "cUrbanCustomer"
+          "name": "cUrbanItems",
+          "fullWidth": true
         }
       ],
       [
         {
-          "name": "cUrbanLab"
-        },
-        {
-          "name": "contacts"
+          "name": "cUrbanLab",
+          "fullWidth": true
         }
       ],
       [
         {
-          "name": "closeDate"
+          "name": "closeDate",
+          "fullWidth": true
+        }
+      ]
+    ]
+  },
+  {
+    "label": "Customer Details",
+    "rows": [
+      [
+        {
+          "name": "cUrbanCustomer",
+          "fullWidth": true
+        }
+      ],
+      [
+        {
+          "name": "contacts",
+          "fullWidth": true
+        }
+      ]
+    ]
+  },
+  {
+    "label": "My Work",
+    "rows": [
+      [
+        {
+          "name": "cRepStatus",
+          "fullWidth": true
+        }
+      ],
+      [
+        {
+          "name": "cRepNote"
         },
-        false
+        {
+          "name": "cRepNextDate"
+        }
       ]
     ]
   }

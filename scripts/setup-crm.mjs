@@ -19,11 +19,11 @@ const findOrCreate = async (entity, field, value, body) =>
   (await crm('GET', `${entity}?maxSize=1&where[0][type]=equals&where[0][attribute]=${field}&where[0][value]=${encodeURIComponent(value)}`)).list[0]
   ?? crm('POST', entity, { [field]: value, ...body });
 
-const tar = spawnSync('tar', ['-cf', '-', '-C', 'crm/custom', 'Resources', 'Classes'], { maxBuffer: 1e7 });
+const tar = spawnSync('tar', ['-cf', '-', '-C', 'crm/custom', 'Resources', 'Classes', 'Hooks'], { maxBuffer: 1e7 });
 if (tar.status !== 0) throw new Error(`tar failed: ${tar.stderr}`);
 run(['-u', 'www-data', 'crm', 'sh', '-c', 'mkdir -p custom/Espo/Custom && tar -xf - -C custom/Espo/Custom'], tar.stdout);
 // The shop look: style, fonts and logo files go to client/custom, which the CRM serves as is
-const look = spawnSync('tar', ['-cf', '-', '-C', 'crm/client', 'css', 'fonts', 'img'], { maxBuffer: 1e7 });
+const look = spawnSync('tar', ['-cf', '-', '-C', 'crm/client', 'css', 'fonts', 'img', 'src'], { maxBuffer: 1e7 });
 if (look.status !== 0) throw new Error(`tar failed: ${look.stderr}`);
 run(['-u', 'www-data', 'crm', 'sh', '-c', 'mkdir -p client/custom && tar -xf - -C client/custom'], look.stdout);
 // The address of the style file changes with its content. Without this, browsers keep showing the previous design
@@ -33,22 +33,20 @@ run(['-u', 'www-data', 'crm', 'php', 'command.php', 'rebuild']);
 
 await crm('PUT', 'Settings', { currencyList: ['ILS'], defaultCurrency: 'ILS', currencyDecimalPlaces: null, baseCurrency: 'ILS', timeZone: 'Asia/Jerusalem', dateFormat: 'DD/MM/YYYY',
   timeFormat: 'HH:mm', phoneNumberPreferredCountryList: ['il'], applicationName: 'אורבן מחשבים', theme: 'Espo', themeParams: { navbar: 'side', direction: 'rtl' } });
-// The home page answers "what do I do now": my tasks and the orders that wait for a person, then the latest deals and customers. It comes instead of the personal activity of the user, which is empty here
+// The home page answers "what do I do now": my tasks and the orders that wait for a person. It comes instead of the personal activity of the user, which is empty here
 const cell = (...names) => names.map((name) => ({ name, ...(name === 'name' && { link: true }) }));
 const latest = (id, title, entityType, sortBy, [x, y, height], rows, primaryFilter = null) => ({
   place: { id, name: 'Records', x, y, width: 2, height },
   options: { title, entityType, displayRecords: 10, primaryFilter, sortBy, sortDirection: 'desc', autorefreshInterval: 1, expandedLayout: { rows } },
 });
 const home = [
-  { place: { id: 'urban-new', name: 'Memo', x: 0, y: 0, width: 4, height: 0.5 },
-    options: { title: 'פעולות מהירות', text: '[משימה חדשה](#Task/create) [ליד חדש](#Lead/create) [שיחה חדשה](#Call/create) [כל המשימות](#Task)' } },
+  { place: { id: 'urban-new', name: 'Welcome', x: 0, y: 0, width: 4, height: 0.5 },
+    options: { title: 'פעולות מהירות' } },
   // The open tasks of the rep who is looking
-  { place: { id: 'urban-tasks', name: 'Tasks', x: 2, y: 0.5, width: 2, height: 3 },
+  { place: { id: 'urban-tasks', name: 'Tasks', x: 2, y: 0.5, width: 2, height: 4.5 },
     options: { title: 'המשימות שלי', displayRecords: 10, autorefreshInterval: 1, includeShared: true,
       expandedLayout: { rows: [cell('name'), cell('status', 'priority', 'dateEnd', 'parent')] } } },
-  latest('urban-care', 'מחכות לטיפול', 'Opportunity', 'createdAt', [0, 0.5, 3], [cell('name'), cell('cUrbanBuyer', 'cUrbanOrderStatus', 'amount', 'assignedUser')], 'needsRep'),
-  latest('urban-deals', 'עסקאות אחרונות', 'Opportunity', 'createdAt', [0, 3.5, 6], [cell('name'), cell('stage', 'cUrbanOrderStatus', 'amount', 'assignedUser')]),
-  latest('urban-customers', 'לקוחות אחרונים', 'Contact', 'modifiedAt', [2, 3.5, 6], [cell('name'), cell('cUrbanStatus', 'cUrbanTotal', 'assignedUser')], 'buyers'),
+  latest('urban-care', 'מחכות לטיפול', 'Opportunity', 'createdAt', [0, 0.5, 4.5], [cell('name'), cell('cUrbanBuyer', 'cUrbanOrderStatus', 'amount', 'assignedUser')], 'needsRep'),
 ];
 // Only the pages this company uses. Accounts, support and marketing would be empty
 await crm('PUT', 'Settings', { quickCreateList: ['Task', 'Lead', 'Contact', 'Call', 'Meeting'], tabList: ['Contact', 'Lead', 'Opportunity', 'Task', 'Meeting', 'Call', 'Calendar'], dashboardLayout: [{ name: 'אורבן מחשבים', layout: home.map((d) => d.place) }], dashletsOptions: Object.fromEntries(home.map((d) => [d.place.id, d.options])) });
@@ -75,18 +73,23 @@ const repAccess = { assignmentPermission: 'all', userPermission: 'all',
   data: { Contact: work, Opportunity: work, Lead: work, Task: own, Meeting: own, Call: own, Calendar: true, Activities: true, User: { read: 'all', edit: 'no' }, Account: false } };
 const repRole = await findOrCreate('Role', 'name', 'Urban rep', repAccess);
 await crm('PUT', `Role/${repRole.id}`, repAccess);
+const danaPassword = process.env.CRM_DANA_PASSWORD || `${randomBytes(18).toString('base64url')}aA1!`;
 const reps = [];
 for (const [userName, lastName] of REPS) {
   const user = await findOrCreate('User', 'userName', userName, { lastName, type: 'regular', isActive: true, password: `${randomBytes(18).toString('base64url')}aA1!`, sendAccessInfo: false });
-  await crm('PUT', `User/${user.id}`, { rolesIds: [repRole.id] });
+  // Dana can sign in, to show the CRM as a rep sees it. Her password is kept only in .env
+  await crm('PUT', `User/${user.id}`, { rolesIds: [repRole.id], ...(userName === 'dana' && { password: danaPassword }) });
   reps.push([lastName, user.id]);
 }
 let api = await findOrCreate('User', 'userName', 'urban-n8n', { lastName: 'n8n', type: 'api', isActive: true, authMethod: 'ApiKey', rolesIds: [role.id] });
 api = await crm('GET', `User/${api.id}`);
 if (!api.apiKey) throw new Error('EspoCRM did not return an API key');
-const env = fs.readFileSync('.env', 'utf8');
-const line = `CRM_API_TOKEN=${api.apiKey}`;
-fs.writeFileSync('.env', /^CRM_API_TOKEN=.*$/m.test(env) ? env.replace(/^CRM_API_TOKEN=.*$/m, line) : `${env.replace(/\n*$/, '\n')}${line}\n`);
+let env = fs.readFileSync('.env', 'utf8');
+for (const [name, value] of [['CRM_API_TOKEN', api.apiKey], ['CRM_DANA_PASSWORD', danaPassword]]) {
+  const old = new RegExp(`^${name}=.*$`, 'm');
+  env = old.test(env) ? env.replace(old, () => `${name}=${value}`) : `${env.replace(/\n*$/, '\n')}${name}=${value}\n`;
+}
+fs.writeFileSync('.env', env);
 
 const test = await fetch('http://127.0.0.1:8081/api/v1/Contact?maxSize=1', { headers: { 'X-Api-Key': api.apiKey } });
 const denied = await fetch('http://127.0.0.1:8081/api/v1/Role?maxSize=1', { headers: { 'X-Api-Key': api.apiKey } });

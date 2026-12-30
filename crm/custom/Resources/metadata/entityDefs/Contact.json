@@ -49,15 +49,29 @@
         "Call Back": "warning",
         "Done": "success"
       },
-      "displayAsLabel": true
+      "displayAsLabel": true,
+      "view": "custom:views/fields/rep-status",
+      "inlineEditDisabled": true
     },
     "cRepNextDate": {
-      "type": "date"
+      "type": "date",
+      "view": "custom:views/fields/rep-date",
+      "inlineEditDisabled": true
     },
     "cRepNote": {
       "type": "text",
       "rowsMin": 3,
+      "seeMoreDisabled": true,
+      "view": "custom:views/fields/rep-note",
+      "inlineEditDisabled": true
+    },
+    "cUrbanOpen": {
+      "type": "text",
       "seeMoreDisabled": true
+    },
+    "cUrbanAddress": {
+      "type": "varchar",
+      "maxLength": 250
     }
   }
 }

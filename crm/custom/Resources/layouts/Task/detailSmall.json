@@ -1,0 +1,33 @@
+[
+  {
+    "label": "",
+    "rows": [
+      [
+        {
+          "name": "name",
+          "fullWidth": true
+        }
+      ],
+      [
+        {
+          "name": "description",
+          "fullWidth": true
+        }
+      ],
+      [
+        {
+          "name": "dateEnd"
+        },
+        {
+          "name": "priority"
+        }
+      ],
+      [
+        {
+          "name": "parent",
+          "fullWidth": true
+        }
+      ]
+    ]
+  }
+]

@@ -238,7 +238,25 @@
     "status": "{entityType} {entity}: עדכון של {field} על ידי {user}",
     "statusThis": "עדכון של {field} על ידי {user}",
     "update": "{entityType} {entity}: עודכן על ידי {user}",
-    "updateThis": "עודכן על ידי {user}"
+    "updateThis": "עודכן על ידי {user}",
+    "createRelatedThis": "{relatedEntityType}: {relatedEntity}, נוצר על ידי {user}",
+    "createRelated": "{relatedEntityType}: {relatedEntity}, על {entityType} {entity}, נוצר על ידי {user}",
+    "relateThis": "{relatedEntityType}: {relatedEntity}, שויך על ידי {user}",
+    "relate": "{relatedEntityType}: {relatedEntity}, שויך אל {entityType} {entity} על ידי {user}",
+    "unrelateThis": "{relatedEntityType}: {relatedEntity}, השיוך הוסר על ידי {user}",
+    "unrelate": "{relatedEntityType}: {relatedEntity}, השיוך אל {entityType} {entity} הוסר על ידי {user}",
+    "createAssignedYou": "{entityType} {entity}: נוצר על ידי {user}, באחריותך",
+    "createAssignedThisSelf": "נוצר על ידי {user}, באחריות עצמית",
+    "createAssignedSelf": "{entityType} {entity}: נוצר על ידי {user}, באחריות עצמית",
+    "assignYou": "{entityType} {entity}: עבר לאחריותך, על ידי {user}",
+    "assignThisVoid": "הנציג האחראי הוסר על ידי {user}",
+    "assignVoid": "{entityType} {entity}: הנציג האחראי הוסר על ידי {user}",
+    "assignThisSelf": "האחריות עברה אל {user}",
+    "assignSelf": "{entityType} {entity}: האחריות עברה אל {user}",
+    "attach": "קובץ של {user} על {entityType} {entity}",
+    "attachThis": "קובץ של {user}",
+    "mentionInPost": "אזכור של {mentioned} על ידי {user}, ב{entityType} {entity}",
+    "mentionYouInPost": "אזכור שלך על ידי {user}, ב{entityType} {entity}"
   },
   "lists": {
     "monthNames": [

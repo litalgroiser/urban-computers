@@ -1,4 +1,18 @@
 {
+  "recordViews": { "list": "custom:views/opportunity/list" },
   "iconClass": "fas fa-shekel-sign",
-  "filterList": ["__APPEND__", "needsRep"]
+  "filterList": ["__APPEND__", "needsRep"],
+  "sidePanels": {
+    "detail": [
+      { "name": "activities", "reference": "activities", "view": "crm:views/opportunity/record/panels/activities" },
+      { "name": "history", "reference": "history" }
+    ]
+  },
+  "bottomPanels": {
+    "detail": [
+      { "name": "activities", "reference": "activities", "disabled": true, "view": "crm:views/opportunity/record/panels/activities" },
+      { "name": "history", "reference": "history", "disabled": true },
+      { "name": "tasks", "reference": "tasks", "view": "custom:views/opportunity/tasks", "index": 1 }
+    ]
+  }
 }

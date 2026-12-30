@@ -18,7 +18,9 @@
     "cUrbanLastItems": "מה קנה לאחרונה",
     "cRepStatus": "סטטוס הטיפול שלי",
     "cRepNextDate": "לחזור ללקוח בתאריך",
-    "cRepNote": "ההערות שלי"
+    "cRepNote": "ההערות שלי",
+    "cUrbanOpen": "מה פתוח עכשיו",
+    "cUrbanAddress": "כתובת"
   },
   "presetFilters": {
     "buyers": "קנו",
@@ -28,7 +30,8 @@
   },
   "labels": {
     "Create Contact": "לקוח חדש",
-    "My Work": "הטיפול שלי"
+    "My Work": "הטיפול שלי",
+    "Customer Details": "פרטי הלקוח"
   },
   "links": {
     "opportunities": "עסקאות"

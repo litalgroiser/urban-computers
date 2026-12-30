@@ -40,7 +40,9 @@
   },
   "labels": {
     "Create Opportunity": "עסקה חדשה",
-    "My Work": "הטיפול שלי"
+    "My Work": "הטיפול שלי",
+    "The Order": "מה הוזמן",
+    "Customer Details": "פרטי הלקוח"
   },
   "presetFilters": {
     "open": "פתוחות",

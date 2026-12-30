@@ -47,7 +47,7 @@ npm run lab
 |---|---|---|
 | חנות | http://localhost:8080 | ניהול: `/wp-admin`, משתמש `admin`, סיסמה `SHOP_ADMIN_PASSWORD` מ־`.env` |
 | n8n | http://localhost:5678 | בכניסה הראשונה יוצרים משתמש מקומי |
-| EspoCRM | http://localhost:8081 | משתמש `admin`, סיסמה `CRM_ADMIN_PASSWORD` מ־`.env` |
+| EspoCRM | http://localhost:8081 | מנהל: משתמש `admin`, סיסמה `CRM_ADMIN_PASSWORD`. נציגה: משתמש `dana`, סיסמה `CRM_DANA_PASSWORD`. שתיהן ב־`.env` |
 | לוח המעבדה | http://localhost:3000 | בלי כניסה |
 | תיבת הדואר | http://localhost:8025 | בלי כניסה. שום מייל לא יוצא החוצה |
 | מייל לטיוטת הזמנה | http://localhost:5678/form/email-to-draft | בלי כניסה |

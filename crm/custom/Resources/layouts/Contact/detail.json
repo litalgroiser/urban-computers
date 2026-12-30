@@ -25,26 +25,7 @@
     ]
   },
   {
-    "label": "My Work",
-    "rows": [
-      [
-        {
-          "name": "cRepStatus"
-        },
-        {
-          "name": "cRepNextDate"
-        }
-      ],
-      [
-        {
-          "name": "cRepNote",
-          "fullWidth": true
-        }
-      ]
-    ]
-  },
-  {
-    "label": "",
+    "label": "Customer Details",
     "rows": [
       [
         {
@@ -68,13 +49,45 @@
       ],
       [
         {
-          "name": "cUrbanPurchases",
+          "name": "cUrbanAddress"
+        },
+        {
+          "name": "description"
+        }
+      ]
+    ]
+  },
+  {
+    "label": "My Work",
+    "rows": [
+      [
+        {
+          "name": "cUrbanOpen",
           "fullWidth": true
         }
       ],
       [
         {
-          "name": "description",
+          "name": "cRepStatus",
+          "fullWidth": true
+        }
+      ],
+      [
+        {
+          "name": "cRepNote"
+        },
+        {
+          "name": "cRepNextDate"
+        }
+      ]
+    ]
+  },
+  {
+    "label": "",
+    "rows": [
+      [
+        {
+          "name": "cUrbanPurchases",
           "fullWidth": true
         }
       ]
