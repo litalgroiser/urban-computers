@@ -12,6 +12,8 @@ fi
 
 wp plugin is-installed woocommerce || retry wp plugin install woocommerce
 wp plugin is-active woocommerce || wp plugin activate woocommerce
+# After activation WooCommerce sends the next command to its welcome wizard. That command then does nothing, and still reports success
+wp transient delete _wc_activation_redirect || true
 wp theme is-installed storefront || retry wp theme install storefront
 wp theme is-active storefront || wp theme activate storefront
 wp language core is-installed he_IL || retry wp language core install he_IL

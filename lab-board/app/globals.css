@@ -41,16 +41,16 @@ p{margin:0}
 .note,.extras,.held p:nth-child(2){color:var(--soft)}
 .note{margin-bottom:18px}
 .empty{padding:22px 24px;border:1px dashed rgba(255,255,255,.25);border-radius:22px;color:var(--soft)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:22px;align-items:start}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:22px}
 
 /* Cards */
-article{display:grid;gap:16px;min-width:0;padding:22px;border:1px solid var(--line);border-radius:28px;background:var(--panel);box-shadow:0 30px 60px -36px #000}
+article{display:flex;flex-direction:column;gap:16px;min-width:0;padding:22px;border:1px solid var(--line);border-radius:28px;background:var(--panel);box-shadow:0 30px 60px -36px #000}
 article header{display:grid;gap:2px}
 .order{color:var(--lilac);font-weight:600}
 .held{margin-bottom:18px;gap:6px}
 .overdue{border-color:rgba(245,158,11,.6);box-shadow:0 0 44px -14px rgba(245,158,11,.5)}
 .stopped,.held{border-color:rgba(255,120,150,.6);box-shadow:0 0 44px -14px rgba(219,39,119,.6)}
-.badge{justify-self:start;padding:6px 16px;border-radius:14px;background:var(--warn-bg);color:var(--warn);font:600 1rem/1.4 var(--head)}
+.badge{align-self:flex-start;padding:6px 16px;border-radius:14px;background:var(--warn-bg);color:var(--warn);font:600 1rem/1.4 var(--head)}
 .stopped .badge{background:var(--stop-bg);color:var(--stop)}
 .waiting strong{color:#fff}
 .waiting span{color:var(--soft)}
@@ -81,7 +81,7 @@ article header{display:grid;gap:2px}
 .parts [data-status=needed] small{background:var(--stop-bg);color:var(--stop)}
 
 /* Buttons, like the shop buttons */
-article footer{display:flex;flex-wrap:wrap;gap:10px}
+article footer{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto} /* cards in a row end together, with the button at the bottom */
 article footer:empty{display:none}
 article footer .action{flex:1 1 auto}
 article footer button{width:100%}
