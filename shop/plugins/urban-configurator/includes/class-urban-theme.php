@@ -23,6 +23,12 @@ class Urban_Theme
         add_filter('login_headertext', fn () => 'אורבן מחשבים');
         add_filter('woocommerce_email_styles', [self::class, 'email_style'], 20);
         add_filter('woocommerce_add_to_cart_fragments', fn ($f) => $f + ['a.urban-cart-link' => self::cart_link()]);
+        add_filter('the_title', fn ($title, $id = 0) => !is_admin() && $id && $id === wc_get_page_id('cart') ? 'הסל שלי' : $title, 10, 2);
+        add_filter('woocommerce_price_trim_zeros', '__return_true'); // 5,900 and not 5,900.00
+        add_filter('woocommerce_cart_item_thumbnail', fn ($html, $item) => isset($item['urban']) ? Urban_Page::image($item['urban']['code'], 480, 384) : $html, 10, 2);
+        add_filter('woocommerce_return_to_shop_redirect', fn () => home_url('/'));
+        add_filter('woocommerce_return_to_shop_text', fn () => 'מתחילים להרכיב');
+        add_filter('woocommerce_account_menu_items', fn ($items) => array_diff_key($items, ['downloads' => 1])); // nothing here is a file
         // In the cart a computer stands out and its parts are listed under it
         add_filter('woocommerce_cart_item_class', fn ($class, $item) => isset($item['urban'])
             ? $class . (Urban_Rules::is_base($item['urban']['code']) ? ' urban-base' : ' urban-part') : $class, 10, 2);

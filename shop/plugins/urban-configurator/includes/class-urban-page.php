@@ -153,7 +153,7 @@ class Urban_Page
     }
 
     /** A rendered picture from assets/3d, named after the catalog code. A code without a picture shows none. */
-    private static function image(string $name, int $width, int $height, string $alt = '', string $more = ''): string
+    public static function image(string $name, int $width, int $height, string $alt = '', string $more = ''): string
     {
         $url = self::url($name);
         return !$url ? '' : sprintf('<img src="%s" width="%d" height="%d" alt="%s" %s>', esc_url($url), $width, $height, esc_attr($alt), $more);
