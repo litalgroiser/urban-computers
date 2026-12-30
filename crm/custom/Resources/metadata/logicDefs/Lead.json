@@ -9,6 +9,36 @@
           }
         ]
       }
+    },
+    "cUrbanInterest": {
+      "readOnly": {
+        "conditionGroup": [
+          {
+            "type": "isNotEmpty",
+            "attribute": "id"
+          }
+        ]
+      }
+    },
+    "cUrbanOpened": {
+      "readOnly": {
+        "conditionGroup": [
+          {
+            "type": "isNotEmpty",
+            "attribute": "id"
+          }
+        ]
+      }
+    },
+    "cUrbanExisting": {
+      "readOnly": {
+        "conditionGroup": [
+          {
+            "type": "isNotEmpty",
+            "attribute": "id"
+          }
+        ]
+      }
     }
   }
 }

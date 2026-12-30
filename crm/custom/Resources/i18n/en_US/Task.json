@@ -1,0 +1,44 @@
+{
+  "fields": {
+    "name": "משימה",
+    "parent": "שייך אל",
+    "status": "מצב",
+    "dateStart": "התחלה",
+    "dateEnd": "לביצוע עד",
+    "priority": "דחיפות",
+    "description": "מה צריך לעשות",
+    "dateCompleted": "תאריך ביצוע",
+    "attachments": "קבצים",
+    "reminders": "תזכורות",
+    "contact": "לקוח",
+    "account": "חברה",
+    "isOverdue": "באיחור"
+  },
+  "options": {
+    "status": {
+      "Not Started": "לא התחילה",
+      "Started": "בטיפול",
+      "Completed": "בוצעה",
+      "Canceled": "בוטלה",
+      "Deferred": "נדחתה"
+    },
+    "priority": {
+      "Low": "נמוכה",
+      "Normal": "רגילה",
+      "High": "גבוהה",
+      "Urgent": "דחופה"
+    }
+  },
+  "labels": {
+    "Create Task": "משימה חדשה",
+    "Complete": "סימון שבוצעה",
+    "overdue": "באיחור"
+  },
+  "presetFilters": {
+    "actual": "פתוחות",
+    "completed": "בוצעו",
+    "deferred": "נדחו",
+    "todays": "של היום",
+    "overdue": "באיחור"
+  }
+}

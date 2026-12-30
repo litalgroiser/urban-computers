@@ -1,6 +1,51 @@
 {
   "fields": {
     "cUrbanId": "מזהה פנימי",
-    "cUrbanNote": "הערת מערכת"
+    "cUrbanNote": "הערת מערכת",
+    "name": "שם",
+    "stage": "שלב",
+    "amount": "סכום",
+    "closeDate": "תאריך סגירה",
+    "contacts": "כרטיס הלקוח",
+    "assignedUser": "נציג אחראי",
+    "description": "הערות",
+    "createdAt": "נוצר",
+    "modifiedAt": "עודכן",
+    "cUrbanOrderStatus": "סטטוס ההזמנה",
+    "cUrbanItems": "מה הוזמן",
+    "cUrbanLab": "במעבדה",
+    "cUrbanCustomer": "פרטי הלקוח",
+    "cUrbanBuyer": "לקוח",
+    "cUrbanSummary": "מה הוזמן",
+    "cRepStatus": "סטטוס הטיפול שלי",
+    "cRepNextDate": "לחזור ללקוח בתאריך",
+    "cRepNote": "ההערות שלי"
+  },
+  "options": {
+    "stage": {
+      "Prospecting": "התעניינות",
+      "Qualification": "בבירור",
+      "Proposal": "הצעה",
+      "Negotiation": "נפתחה מחדש",
+      "Closed Won": "נסגרה",
+      "Closed Lost": "לא נסגרה"
+    },
+    "cRepStatus": {
+      "": "ללא סטטוס",
+      "In Progress": "בטיפול",
+      "Waiting for Customer": "מחכה ללקוח",
+      "Call Back": "לחזור ללקוח",
+      "Done": "טופל"
+    }
+  },
+  "labels": {
+    "Create Opportunity": "עסקה חדשה",
+    "My Work": "הטיפול שלי"
+  },
+  "presetFilters": {
+    "open": "פתוחות",
+    "won": "נסגרו",
+    "lost": "לא נסגרו",
+    "needsRep": "מחכות לטיפול"
   }
 }

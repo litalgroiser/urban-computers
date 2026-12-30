@@ -1,12 +1,11 @@
 [
   {
+    "label": "",
     "rows": [
       [
         {
-          "name": "name"
-        },
-        {
-          "name": "stage"
+          "name": "name",
+          "fullWidth": true
         }
       ],
       [
@@ -14,17 +13,36 @@
           "name": "amount"
         },
         {
-          "name": "closeDate"
+          "name": "stage"
+        },
+        {
+          "name": "cUrbanOrderStatus"
+        }
+      ]
+    ]
+  },
+  {
+    "label": "My Work",
+    "rows": [
+      [
+        {
+          "name": "cRepStatus"
+        },
+        {
+          "name": "cRepNextDate"
         }
       ],
       [
         {
-          "name": "contacts"
-        },
-        {
-          "name": "assignedUser"
+          "name": "cRepNote",
+          "fullWidth": true
         }
-      ],
+      ]
+    ]
+  },
+  {
+    "label": "",
+    "rows": [
       [
         {
           "name": "cUrbanNote",
@@ -33,9 +51,25 @@
       ],
       [
         {
-          "name": "description",
-          "fullWidth": true
+          "name": "cUrbanItems"
+        },
+        {
+          "name": "cUrbanCustomer"
         }
+      ],
+      [
+        {
+          "name": "cUrbanLab"
+        },
+        {
+          "name": "contacts"
+        }
+      ],
+      [
+        {
+          "name": "closeDate"
+        },
+        false
       ]
     ]
   }

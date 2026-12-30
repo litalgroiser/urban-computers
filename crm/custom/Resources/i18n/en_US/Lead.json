@@ -1,0 +1,64 @@
+{
+  "labels": {
+    "Create Lead": "ליד חדש",
+    "Convert": "הפיכה ללקוח",
+    "convert": "הפיכה ללקוח",
+    "Converted To": "הפך ל",
+    "My Work": "הטיפול שלי"
+  },
+  "fields": {
+    "name": "שם",
+    "emailAddress": "מייל",
+    "phoneNumber": "טלפון",
+    "status": "מצב",
+    "source": "מקור",
+    "description": "הערות",
+    "convertedAt": "תאריך ההפיכה ללקוח",
+    "address": "כתובת",
+    "title": "תפקיד",
+    "website": "אתר",
+    "accountName": "חברה",
+    "opportunityAmount": "סכום משוער",
+    "industry": "תחום",
+    "campaign": "קמפיין",
+    "cUrbanId": "מזהה פנימי",
+    "cUrbanInterest": "במה מתעניינים",
+    "cUrbanOpened": "תאריך הפנייה",
+    "cUrbanExisting": "כבר קנה אצלנו",
+    "cRepStatus": "סטטוס הטיפול שלי",
+    "cRepNextDate": "לחזור ללקוח בתאריך",
+    "cRepNote": "ההערות שלי"
+  },
+  "options": {
+    "status": {
+      "New": "חדש",
+      "Assigned": "שויך לנציג",
+      "In Process": "בטיפול",
+      "Converted": "הפך ללקוח",
+      "Recycled": "חזר לטיפול",
+      "Dead": "לא רלוונטי"
+    },
+    "source": {
+      "Call": "טלפון",
+      "Email": "מייל",
+      "Existing Customer": "לקוח קיים",
+      "Partner": "שותף",
+      "Public Relations": "יחסי ציבור",
+      "Web Site": "אתר",
+      "Campaign": "קמפיין",
+      "Other": "אחר"
+    },
+    "phoneNumber": {
+      "Mobile": "נייד",
+      "Office": "משרד",
+      "Home": "בית",
+      "Fax": "פקס",
+      "Other": "אחר"
+    }
+  },
+  "presetFilters": {
+    "active": "פעילים",
+    "actual": "פתוחים",
+    "converted": "הפכו ללקוח"
+  }
+}

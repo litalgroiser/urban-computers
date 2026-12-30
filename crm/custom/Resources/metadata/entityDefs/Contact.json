@@ -20,7 +20,44 @@
       "type": "float"
     },
     "cUrbanPurchases": {
-      "type": "text"
+      "type": "text",
+      "seeMoreDisabled": true
+    },
+    "cUrbanCount": {
+      "type": "int"
+    },
+    "cUrbanLastDate": {
+      "type": "date"
+    },
+    "cUrbanLastItems": {
+      "type": "varchar",
+      "maxLength": 255
+    },
+    "cRepStatus": {
+      "type": "enum",
+      "options": [
+        "",
+        "In Progress",
+        "Waiting for Customer",
+        "Call Back",
+        "Done"
+      ],
+      "default": "",
+      "style": {
+        "In Progress": "primary",
+        "Waiting for Customer": "info",
+        "Call Back": "warning",
+        "Done": "success"
+      },
+      "displayAsLabel": true
+    },
+    "cRepNextDate": {
+      "type": "date"
+    },
+    "cRepNote": {
+      "type": "text",
+      "rowsMin": 3,
+      "seeMoreDisabled": true
     }
   }
 }

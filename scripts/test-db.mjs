@@ -249,6 +249,23 @@ try {
     await ingest({ ...o, status: 'completed' }); assert.equal((await next()).length, 0);
   });
 
+  await test('deal in the CRM: what was ordered, the status, the lab and the customer, and it follows the lab', async () => {
+    await q('set local role urban_app');
+    const o = woo(6010, [OFFICE, ['RAM-16', 2, 350]]); const a = await ingest(o);
+    const deal = async () => (await q("select urban.crm_record('deal', $1) as r", [a.order_id]))[0].r.body;
+    const version = async () => (await q("select version from urban.outbox where dedupe_key = 'deal:' || $1", [a.order_id]))[0].version;
+    let d = await deal(); assert.equal(d.cUrbanOrderStatus, 'שולמה, במעבדה'); assert.equal(d.cUrbanItems, 'בסיס משרדי\u200f × 1\u200f | 2,800 ₪\nתוספת זיכרון 16GB\u200f × 2\u200f | 700 ₪');
+    assert.equal(d.cUrbanLab, 'בסיס משרדי × 1: הזמנת רכיבים'); assert.equal(d.cUrbanCustomer, 'בדיקה דמה\n+972507654321\nurban-test-1@example.com');
+    assert.equal(d.cUrbanBuyer, 'בדיקה דמה'); assert.equal(d.cUrbanSummary, 'בסיס משרדי, תוספת זיכרון 16GB\u200f × 2');
+    const card = (await q("select urban.crm_record('customer', customer_id) as r from urban.orders where id = $1", [a.order_id]))[0].r.body;
+    assert.equal(card.cUrbanCount, 1); assert.match(card.cUrbanLastDate, /^\d{4}-\d\d-\d\d$/); assert.match(card.cUrbanLastItems, /בסיס משרדי/);
+    const before = await version(); await q(advance, [(await steps({ id: a.order_id }))[0].id]); assert.notEqual(await version(), before);
+    d = await deal(); assert.equal(d.cUrbanLab, 'בסיס משרדי × 1: הרכבה, מחכה לרכיבים');
+    await ingest(woo(6011, [OFFICE], { status: 'pending', date_paid_gmt: null }));
+    const unpaid = (await q("select urban.crm_record('deal', id) as r from urban.orders where woo_order_id = 6011"))[0].r.body;
+    assert.equal(unpaid.cUrbanOrderStatus, 'ממתינה לתשלום'); assert.equal(unpaid.cUrbanLab, null);
+  });
+
   await test('lab board: what waits for what, late work, arrival and closing', async () => {
     await q('set local role urban_app');
     const o = woo(7001, [OFFICE, ['RAM-16', 1, 350], ['WIN-LIC', 1, 590]]); const a = await ingest(o);

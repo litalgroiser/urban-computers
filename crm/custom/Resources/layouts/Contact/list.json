@@ -4,20 +4,33 @@
     "link": true
   },
   {
-    "name": "cUrbanStatus",
-    "width": 14
+    "name": "cUrbanStatus"
   },
   {
-    "name": "cUrbanWarning",
-    "width": 34
+    "name": "phoneNumber"
   },
   {
-    "name": "phoneNumber",
-    "notSortable": true,
-    "width": 16
+    "name": "emailAddress"
   },
   {
-    "name": "assignedUser",
-    "width": 14
+    "name": "cUrbanTotal"
+  },
+  {
+    "name": "cUrbanCount"
+  },
+  {
+    "name": "cUrbanLastItems"
+  },
+  {
+    "name": "cUrbanLastDate"
+  },
+  {
+    "name": "cUrbanWarning"
+  },
+  {
+    "name": "assignedUser"
+  },
+  {
+    "name": "cRepStatus"
   }
 ]

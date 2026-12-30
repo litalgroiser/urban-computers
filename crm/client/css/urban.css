@@ -33,12 +33,11 @@ body{font-family:var(--font-family)}
 .form-control:focus{box-shadow:0 0 0 3px #e4d6fd}
 #navbar .navbar{border-inline-end:1px solid #e4d6fd}
 #navbar .navbar-brand img,.navbar-logo-container img{max-height:38px;width:auto}
-#navbar .tab.active>a,#navbar .tab>a:focus{box-shadow:inset 3px 0 0 #7c3aed}
+#navbar .tab.active>a,#navbar .tab>a:focus{box-shadow:inset -3px 0 0 #7c3aed}
 .label-primary,.badge-primary{background:#7c3aed}
 
-/* Hebrew sentences with dates, prices and English parts keep their reading order, although the CRM screen is left to right */
-.field[data-name^=cUrban],[data-name^=cUrban] :is(span,p,div){unicode-bidi:plaintext;text-align:left}
-td[data-name^=cUrban]{direction:rtl;text-align:left} /* a long sentence in a list loses its end, not its beginning */
+/* Hebrew sentences with dates, prices and English parts keep their reading order */
+.field[data-name^=cUrban],[data-name^=cUrban] :is(span,p,div){unicode-bidi:plaintext;text-align:right}
 
 /* The login page */
 body:has(#login){background:#fff radial-gradient(900px 620px at 12% 0,#efe6ff,transparent 70%) no-repeat}
@@ -51,8 +50,8 @@ body:has(#login){background:#fff radial-gradient(900px 620px at 12% 0,#efe6ff,tr
 
 /* The home page: a dark opening like the shop, then the latest deals and customers as cards */
 .dashboard-header{position:relative;min-height:176px;margin:18px 0 22px;padding:16px;border-radius:28px;background:radial-gradient(420px 260px at 17% 60%,#5b2bb0,transparent 75%),radial-gradient(600px 300px at 100% 0,#331561,transparent 70%),#150d2b;box-shadow:0 30px 60px -36px rgba(40,16,96,.9)}
-.dashboard-header::before{content:"מה חדש באורבן מחשבים";position:absolute;right:36px;top:48px;left:260px;color:#fff;font:900 clamp(1.5rem,3vw,2.4rem)/1.15 Rubik,sans-serif;direction:rtl;text-align:right}
-.dashboard-header::after{content:"העסקאות והלקוחות האחרונים, במבט אחד";position:absolute;right:36px;bottom:40px;left:260px;color:#e3dcf5;font-size:1.15rem;direction:rtl;text-align:right}
+.dashboard-header::before{content:"מרכז המכירות";position:absolute;right:36px;top:48px;left:260px;color:#fff;font:900 clamp(1.5rem,3vw,2.4rem)/1.15 Rubik,sans-serif;direction:rtl;text-align:right}
+.dashboard-header::after{content:"הלקוחות, העסקאות וההזמנות במקום אחד";position:absolute;right:36px;bottom:40px;left:260px;color:#e3dcf5;font-size:1.15rem;direction:rtl;text-align:right}
 .dashboard-header>.row{position:static}
 .dashboard-header>.row::after{content:"";display:block;position:absolute;left:36px;top:4px;bottom:4px;width:210px;background:url(../img/computer.webp) center/contain no-repeat;pointer-events:none}
 .dashboard-header .dashboard-buttons{z-index:1}.dashboard-header .dashboard-buttons>.btn{color:#fff}
@@ -64,13 +63,15 @@ body:has(#login){background:#fff radial-gradient(900px 620px at 12% 0,#efe6ff,tr
 .dashlet[data-name=Records] .list-group{display:grid;gap:10px;padding:6px 14px 12px}
 .dashlet[data-name=Records] .list-row{display:grid;grid-template:"icon name amount menu" auto "icon state rep menu" auto/46px minmax(0,1fr) auto 28px;align-items:center;gap:3px 14px;padding:12px 14px;border:1px solid #ece6f8;border-radius:18px;background:#fbf9ff;direction:rtl;transition:border-color .15s,background .15s}
 .dashlet[data-name=Records] .list-row:hover{border-color:#c4b5fd;background:#f5f0ff}
-.dashlet[data-name=Records] .list-row::before{content:"\f155";grid-area:icon;display:grid;place-items:center;width:46px;height:46px;border-radius:15px;background:linear-gradient(135deg,#a855f7,#6425d0);color:#fff;font:900 1.15rem "Font Awesome 6 Free","Font Awesome 5 Free"}
+.dashlet[data-name=Records] .list-row::before{content:"\f20b";grid-area:icon;display:grid;place-items:center;width:46px;height:46px;border-radius:15px;background:linear-gradient(135deg,#a855f7,#6425d0);color:#fff;font:900 1.15rem "Font Awesome 6 Free","Font Awesome 5 Free"}
 .dashlet[data-id=urban-customers] .list-row::before{content:"\f007";background:linear-gradient(135deg,#ec4899,#9333ea)}
 .dashlet[data-name=Records] .expanded-row{display:contents}
 .dashlet[data-name=Records] .cell{margin:0;padding:0}
 .dashlet[data-name=Records] [data-name=buttons]{grid-area:menu;float:none!important}
 .dashlet[data-name=Records] [data-name=name]{grid-area:name;overflow:hidden;font:700 1.08rem/1.4 Rubik,sans-serif;text-overflow:ellipsis;white-space:nowrap}
 .dashlet[data-name=Records] :is([data-name=stage],[data-name=cUrbanStatus]){grid-area:state;justify-self:start}
+.dashlet[data-id=urban-deals] .list-row{grid-template:"icon name amount menu" auto "icon state rep menu" auto "icon order rep menu" auto/46px minmax(0,1fr) auto 28px}
+.dashlet[data-name=Records] [data-name=cUrbanOrderStatus]{grid-area:order;color:#5d586e;text-align:right;direction:rtl}
 .dashlet[data-name=Records] :is([data-name=amount],[data-name=cUrbanTotal]){grid-area:amount;color:#3b1780;font:800 1.12rem/1.4 Rubik,sans-serif;text-align:left;direction:ltr;unicode-bidi:isolate}
 .dashlet[data-name=Records] [data-name=cUrbanTotal]::before{content:"₪"}
 .dashlet[data-name=Records] [data-name=assignedUser]{grid-area:rep;justify-self:end;display:flex;align-items:center;gap:6px}
@@ -78,15 +79,15 @@ body:has(#login){background:#fff radial-gradient(900px 620px at 12% 0,#efe6ff,tr
 .dashlet[data-name=Records] .show-more{margin:0 14px 14px}
 
 /* The customer card: who the customer is, the warning and the sum are seen first */
-:is(.field,.cell)[data-name=cUrbanStatus]>span,.dashlet [data-name=stage] .label{display:inline-block;padding:3px 13px;border-radius:99px;font-size:.9rem;font-weight:600}
-:is(.field,.cell)[data-name=cUrbanStatus]>span:not(.none-value){background:#ede4ff;color:#3b1780}
-#main .record .field[data-name=cUrbanWarning]:not(:has(.none-value)):not(:has(input)){padding:12px 16px;border:1px solid #f5c26b;border-radius:14px;background:#fff6e3;color:#7a4300;font-weight:600}
-#main .record .field[data-name=cUrbanWarning]:not(:has(.none-value)):not(:has(input))::before{content:"\f071";margin-inline-end:8px;color:#d97706;font:900 1rem "Font Awesome 6 Free","Font Awesome 5 Free"}
+:is(.field[data-name=cUrbanStatus],.cell[data-name=cUrbanStatus],.field[data-name=cUrbanOrderStatus],td[data-name=cUrbanOrderStatus])>span,.dashlet [data-name=stage] .label{display:inline-block;padding:3px 13px;border-radius:99px;font-size:.9rem;font-weight:600}
+:is(.field[data-name=cUrbanStatus],.cell[data-name=cUrbanStatus],.field[data-name=cUrbanOrderStatus],td[data-name=cUrbanOrderStatus])>span:not(.none-value){background:#ede4ff;color:#3b1780}
+#main .record .field[data-name=cUrbanWarning]:not(:has(.none-value)):not(:has(input)){padding:12px 16px;border:1px solid #f5c26b;border-radius:14px;background:#fff6e3;color:#7a4300;font-weight:600;display:flex;align-items:flex-start;gap:10px}
+#main .record .field[data-name=cUrbanWarning]:not(:has(.none-value)):not(:has(input))::before{content:"\f071";flex:none;line-height:1.4;color:#d97706;font:900 1rem "Font Awesome 6 Free","Font Awesome 5 Free"}
 #main .record .field[data-name=cUrbanTotal]:not(:has(input)){color:#6425d0;font:800 1.7rem/1.2 Rubik,sans-serif}
-#main .record .field[data-name=cUrbanPurchases]:not(:has(textarea)){padding:12px 18px;border-radius:16px;background:#f7f3ff;line-height:2}
+#main .record .field:is([data-name=cUrbanPurchases],[data-name=cUrbanItems],[data-name=cUrbanCustomer],[data-name=cUrbanLab]):not(:has(textarea)):not(:has(.none-value)){padding:12px 18px;border-radius:16px;background:#f7f3ff;line-height:2}
 
 /* Lists of customers and deals */
-#main .list-container>.list:not(.list-expanded){margin:0 14px;overflow:hidden;border:1px solid #e4d6fd;border-radius:22px;background:#fff;box-shadow:0 30px 60px -48px rgba(40,16,96,.8)}
+#main .list-container>.list:not(.list-expanded){margin:0!important;overflow:hidden;border:1px solid #e4d6fd;border-radius:22px;background:#fff;box-shadow:0 30px 60px -48px rgba(40,16,96,.8)}
 #main .list>table.table{margin:0}
 #main .list>table.table>thead>tr>th{padding-block:14px;border:0;background:#f1eaff;color:#3b1780;font-weight:700}
 #main .list>table.table>thead>tr>th a{color:inherit;font-weight:700}
@@ -97,5 +98,136 @@ body:has(#login){background:#fff radial-gradient(900px 620px at 12% 0,#efe6ff,tr
 #main .list td[data-name=cUrbanWarning]{color:#8a4b00;font-weight:600}
 #main .list .label{padding:4px 13px;border-radius:99px;font-weight:600}
 /* "64GB" inside a Hebrew name keeps its order */
-[data-name=name] a,.field[data-name=name],.header-title{unicode-bidi:plaintext}
+[data-name=name] a,.header-title{unicode-bidi:plaintext}
+.field:is([data-name=name],[data-name=description]){unicode-bidi:plaintext;text-align:right}
+/* A phone, a mail and a price are read from left to right, also on a Hebrew screen */
+:is(td,.field):is([data-name=phoneNumber],[data-name=emailAddress]) a{direction:ltr;unicode-bidi:isolate}
+.field[data-name=amount]:not(:has(input)){direction:ltr;unicode-bidi:isolate;text-align:right}
 #main .record .field[data-name=amount]:not(:has(input)){color:#6425d0;font:800 1.7rem/1.2 Rubik,sans-serif}
+#main .record .field[data-name=stage] .label{padding:4px 14px;border-radius:99px;font-weight:600}
+
+/* Every page opens with a dark title like the home page */
+#main .page-header{margin:18px 0 20px;padding:24px 30px;border:0;border-radius:26px;background:radial-gradient(420px 220px at 12% 50%,#5b2bb0,transparent 75%),radial-gradient(600px 300px at 100% 0,#331561,transparent 70%),#150d2b;box-shadow:0 26px 50px -36px rgba(40,16,96,.9)}
+#main .page-header .page-header-row{align-items:center}
+#main .page-header :is(h3,.header-title){margin:0;color:#fff;font-size:1.75rem;line-height:1.3}
+#main .page-header .header-title a{color:#d9c6ff}#main .page-header .header-title a:hover{color:#fff}
+#main .page-header .breadcrumb-separator{color:#a78bfa}
+#main .page-header .color-icon{display:none}
+#main .page-header .header-buttons{display:flex;gap:8px}
+#main .page-header .btn{float:none;margin:0;border-radius:99px!important}
+#main .page-header .btn-text{color:#e9e0ff}#main .page-header .btn-text:hover{background:rgba(255,255,255,.12);color:#fff}
+#main .page-header .btn-default{padding-inline:18px;border-color:#fff;background:#fff;color:#4c1aa3;font-weight:700}
+
+/* Side windows, titles inside a card, statuses and empty pages */
+#main .record .panel{border-radius:22px;overflow:hidden}
+#main .record .panel>.panel-heading .panel-title{color:#3b1780;font-weight:700}
+#main .record .label{padding:4px 14px;border-radius:99px;font-size:.9rem;font-weight:600}
+#main .list-container>.no-data,#main .list>.no-data{display:grid;justify-items:center;gap:14px;margin:0;padding:56px 20px;border:1px dashed #cdbcf0;border-radius:22px;background:#fff;color:#5d586e;font-size:1.1rem;text-align:center}
+#main :is(.list-container,.list)>.no-data::before{content:"\f0ae";display:grid;place-items:center;width:64px;height:64px;border-radius:20px;background:linear-gradient(135deg,#a855f7,#6425d0);color:#fff;font:900 1.6rem "Font Awesome 6 Free","Font Awesome 5 Free"}
+#main .record .no-data{display:block;padding:0 0 6px;border:0;background:none;font-size:1rem;text-align:start}#main .record .no-data::before{content:none}
+#main .record .panel>.panel-heading:has(.panel-title){height:auto;padding:14px 16px 8px}
+.field .avatar{margin-inline:0 8px}
+#main .fc{padding:18px;border:1px solid #e4d6fd;border-radius:22px;background:#fff}
+#main .fc .fc-day-today{background:#f5f0ff!important}
+/* The CRM turns only the forward arrow of the calendar around for Hebrew. This one is the arrow back */
+#main [data-action=prev] .fa-chevron-left::before{content:"\f054"}
+#main td[data-name=amount] span{direction:ltr;unicode-bidi:isolate}
+
+/* The cards of a deal and of a customer: three tiles with the main facts, then the details. The name is already in the title */
+#main .detail:is([data-scope=Opportunity],[data-scope=Contact]) .middle .cell[data-name=name]:not(:has(input)),#main .detail .cell:is([data-name=cUrbanNote],[data-name=cUrbanWarning]):has(.none-value),#main .detail .side .cell[data-name=teams]:has(.none-value){display:none}
+#main .detail .middle .row:has(>[data-name=cUrbanOrderStatus],>[data-name=cUrbanStatus]){display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin:4px 0 18px}
+#main .detail .middle .row:has(>[data-name=cUrbanOrderStatus],>[data-name=cUrbanStatus])::before,#main .detail .middle .row:has(>[data-name=cUrbanOrderStatus],>[data-name=cUrbanStatus])::after{content:none}
+#main .detail .middle .row:has(>[data-name=cUrbanOrderStatus],>[data-name=cUrbanStatus])>.cell{float:none;width:auto;min-height:104px;margin:0;padding:16px 20px;border:1px solid #e4d6fd;border-radius:20px;background:linear-gradient(135deg,#fbf9ff,#f1eaff)}
+#main .detail .middle .cell>.control-label{color:#3b1780;font-weight:700}
+#main .detail .middle .cell:is([data-name=cUrbanItems],[data-name=cUrbanCustomer],[data-name=cUrbanLab],[data-name=contacts],[data-name=cUrbanPurchases],[data-name=phoneNumber],[data-name=emailAddress])>.control-label::before{display:inline-block;width:1.5em;color:#7c3aed;font:900 .95rem "Font Awesome 6 Free","Font Awesome 5 Free"}
+#main .detail .cell[data-name=cUrbanItems]>.control-label::before,#main .detail .cell[data-name=cUrbanPurchases]>.control-label::before{content:"\f07a"}
+#main .detail .cell[data-name=cUrbanCustomer]>.control-label::before,#main .detail .cell[data-name=contacts]>.control-label::before{content:"\f007"}
+#main .detail .cell[data-name=cUrbanLab]>.control-label::before{content:"\f7d9"}
+#main .detail .cell[data-name=phoneNumber]>.control-label::before{content:"\f095"}
+#main .detail .cell[data-name=emailAddress]>.control-label::before{content:"\f0e0"}
+#main .detail .field[data-name=cUrbanNote]:not(:has(input)){padding:12px 16px;border:1px solid #f5c26b;border-radius:14px;background:#fff6e3;color:#7a4300;font-weight:600}
+#main .detail .field[data-name=contacts]:not(:has(input)) a{display:inline-block;padding:9px 20px;border-radius:99px;background:#7c3aed;color:#fff;font-weight:700}
+#main .detail .field[data-name=contacts]:not(:has(input)) a:hover{background:#6425d0}
+#main .detail .field[data-name=contacts] .color-icon{display:none}
+
+/* The lists of customers, deals, leads and tasks: every record is one wide card with two lines. The titles above sort, as before */
+@media(min-width:1000px){
+#main .list-container>.list:has(th:is([data-name=cUrbanLastDate],[data-name=cUrbanSummary],[data-name=cUrbanInterest],[data-name=priority])){border:0;border-radius:0;background:none;box-shadow:none;overflow:visible}
+#main .list>table.table:has(th:is([data-name=cUrbanLastDate],[data-name=cUrbanSummary],[data-name=cUrbanInterest],[data-name=priority])),#main .list>table.table:has(th:is([data-name=cUrbanLastDate],[data-name=cUrbanSummary],[data-name=cUrbanInterest],[data-name=priority])) :is(thead,tbody){display:block;background:none}
+#main .list>table.table:has(th:is([data-name=cUrbanLastDate],[data-name=cUrbanSummary],[data-name=cUrbanInterest],[data-name=priority]))>thead>tr{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:12px;padding:8px 14px;border:1px solid #e4d6fd;border-radius:16px;background:#fff}
+#main .list>table.table:has(th:is([data-name=cUrbanLastDate],[data-name=cUrbanSummary],[data-name=cUrbanInterest],[data-name=priority]))>thead>tr>th{width:auto!important;padding:5px 12px!important;border-radius:99px;background:none!important;font-size:.92rem}
+#main .list>table.table:has(th:is([data-name=cUrbanLastDate],[data-name=cUrbanSummary],[data-name=cUrbanInterest],[data-name=priority]))>thead>tr>th[data-name]:not(.checkbox-cell):hover{background:#f1eaff!important}
+#main .list>table.table:has(th:is([data-name=cUrbanLastDate],[data-name=cUrbanSummary],[data-name=cUrbanInterest],[data-name=priority]))>thead>tr>th.action-cell{display:none}
+#main .list>table.table:has(th:is([data-name=cUrbanLastDate],[data-name=cUrbanSummary],[data-name=cUrbanInterest],[data-name=priority]))>tbody>tr{display:grid;align-items:center;column-gap:16px;row-gap:4px;margin-bottom:10px;padding:14px 18px;border:1px solid #e9e1f9;border-radius:20px;background:#fff;box-shadow:0 20px 40px -38px rgba(40,16,96,.8);transition:border-color .15s,box-shadow .15s}
+#main .list>table.table:has(th:is([data-name=cUrbanLastDate],[data-name=cUrbanSummary],[data-name=cUrbanInterest],[data-name=priority]))>tbody>tr:hover{border-color:#c4b5fd;box-shadow:0 24px 40px -30px rgba(124,58,237,.7)}
+#main .list>table.table:has(th:is([data-name=cUrbanLastDate],[data-name=cUrbanSummary],[data-name=cUrbanInterest],[data-name=priority]))>tbody>tr>td{display:block;width:auto!important;min-width:0;max-width:none;padding:0!important;border:0!important;background:none!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#main .list>table.table:has(th:is([data-name=cUrbanLastDate],[data-name=cUrbanSummary],[data-name=cUrbanInterest],[data-name=priority]))>tbody>tr::before{grid-area:icon;display:grid;place-items:center;width:46px;height:46px;border-radius:15px;background:linear-gradient(135deg,#a855f7,#6425d0);color:#fff;font:900 1.1rem "Font Awesome 6 Free","Font Awesome 5 Free";content:"\f20b"}
+#main .list>table.table:has(th[data-name=cUrbanLastDate])>tbody>tr::before{content:"\f007";background:linear-gradient(135deg,#ec4899,#9333ea)}
+#main .list>table.table:has(th[data-name=cUrbanInterest])>tbody>tr::before{content:"\f0a1";background:linear-gradient(135deg,#f59e0b,#ec4899)}
+#main .list>table.table:has(th[data-name=dateEnd]):has(th[data-name=priority])>tbody>tr::before{content:"\f0ae"}
+#main .list>table.table:has(th:is([data-name=cUrbanLastDate],[data-name=cUrbanSummary],[data-name=cUrbanInterest],[data-name=priority])) td[data-name=r-checkbox]{grid-area:check}#main .list>table.table:has(th:is([data-name=cUrbanLastDate],[data-name=cUrbanSummary],[data-name=cUrbanInterest],[data-name=priority])) td[data-name=buttons]{grid-area:menu;overflow:visible}
+#main .list>table.table:has(th:is([data-name=cUrbanLastDate],[data-name=cUrbanSummary],[data-name=cUrbanInterest],[data-name=priority])) td[data-name=name]{grid-area:name;font:700 1.1rem/1.5 Rubik,sans-serif}
+#main .list>table.table:has(th:is([data-name=cUrbanLastDate],[data-name=cUrbanSummary],[data-name=cUrbanInterest],[data-name=priority])) td[data-name=assignedUser]{grid-area:rep}
+#main .list>table.table:has(th:is([data-name=cUrbanLastDate],[data-name=cUrbanSummary],[data-name=cUrbanInterest],[data-name=priority])) td[data-name=phoneNumber]{grid-area:phone}#main .list>table.table:has(th:is([data-name=cUrbanLastDate],[data-name=cUrbanSummary],[data-name=cUrbanInterest],[data-name=priority])) td[data-name=emailAddress]{grid-area:mail}
+#main .list>table.table:has(th:is([data-name=cUrbanLastDate],[data-name=cUrbanSummary],[data-name=cUrbanInterest],[data-name=priority])) td:is([data-name=phoneNumber],[data-name=emailAddress]) a::before{margin-right:8px;color:#a78bfa;font:900 .8rem "Font Awesome 6 Free","Font Awesome 5 Free"}
+#main .list>table.table:has(th:is([data-name=cUrbanLastDate],[data-name=cUrbanSummary],[data-name=cUrbanInterest],[data-name=priority])) td[data-name=phoneNumber] a::before{content:"\f095"}#main .list>table.table:has(th:is([data-name=cUrbanLastDate],[data-name=cUrbanSummary],[data-name=cUrbanInterest],[data-name=priority])) td[data-name=emailAddress] a::before{content:"\f0e0"}
+#main .list>table.table:has(th[data-name=cUrbanLastDate])>tbody>tr{grid-template:"check icon name phone total items rep menu" auto "check icon state mail count date care menu" auto "check icon warn warn warn warn care menu" auto/22px 46px minmax(120px,1fr) minmax(170px,1.2fr) 96px minmax(140px,1.5fr) 112px 26px}
+#main .list>table.table:has(th[data-name=cUrbanLastDate]) td[data-name=cUrbanStatus]{grid-area:state}#main .list>table.table:has(th[data-name=cUrbanLastDate]) td[data-name=cUrbanWarning]{grid-area:warn;margin-top:4px;font-size:.92rem}
+#main .list>table.table:has(th[data-name=cUrbanLastDate]) td[data-name=cUrbanWarning]:not(:has(span)){display:none}
+#main .list>table.table:has(th[data-name=cUrbanLastDate]) td[data-name=cUrbanWarning] span::before{content:"\f071";margin-left:8px;color:#d97706;font:900 .85rem "Font Awesome 6 Free","Font Awesome 5 Free"}
+#main .list>table.table:has(th[data-name=cUrbanLastDate]) td[data-name=cUrbanTotal]{grid-area:total;color:#3b1780;font:800 1.15rem/1.4 Rubik,sans-serif}#main .list>table.table:has(th[data-name=cUrbanLastDate]) td[data-name=cUrbanTotal] span::after{content:" ₪"}
+#main .list>table.table:has(th[data-name=cUrbanLastDate]) td[data-name=cUrbanCount]{grid-area:count;color:#6d6980}#main .list>table.table:has(th[data-name=cUrbanLastDate]) td[data-name=cUrbanCount] span::before{content:"רכישות: "}
+#main .list>table.table:has(th[data-name=cUrbanLastDate]) td[data-name=cUrbanLastItems]{grid-area:items}
+#main .list>table.table:has(th[data-name=cUrbanLastDate]) td[data-name=cUrbanLastDate]{grid-area:date;color:#6d6980}#main .list>table.table:has(th[data-name=cUrbanLastDate]) td[data-name=cUrbanLastDate] span::before{content:"קנה לאחרונה: "}
+#main .list>table.table:has(th[data-name=cUrbanLastDate]) tr:has(td[data-name=cUrbanTotal] [title="0"]) td:is([data-name=cUrbanTotal],[data-name=cUrbanCount]){visibility:hidden}
+#main .list>table.table:has(th[data-name=cUrbanSummary])>tbody>tr{grid-template:"check icon name items stage amount rep menu" auto "check icon buyer date order amount care menu" auto/22px 46px minmax(130px,1fr) minmax(170px,1.8fr) minmax(130px,1fr) 100px 112px 26px}
+#main .list>table.table:has(th[data-name=cUrbanSummary]) td[data-name=cUrbanBuyer]{grid-area:buyer;color:#5d586e}#main .list>table.table:has(th[data-name=cUrbanSummary]) td[data-name=cUrbanSummary]{grid-area:items}#main .list>table.table:has(th[data-name=cUrbanSummary]) td[data-name=createdAt]{grid-area:date;color:#6d6980}
+#main .list>table.table:has(th[data-name=cUrbanSummary]) td[data-name=stage]{grid-area:stage}#main .list>table.table:has(th[data-name=cUrbanSummary]) td[data-name=cUrbanOrderStatus]{grid-area:order}#main .list>table.table:has(th[data-name=cUrbanSummary]) td[data-name=amount]{grid-area:amount;font:800 1.15rem/1.4 Rubik,sans-serif}
+#main .list>table.table:has(th[data-name=cUrbanInterest])>tbody>tr{grid-template:"check icon name phone want exist rep menu" auto "check icon state mail date exist rep menu" auto/22px 46px minmax(130px,1fr) minmax(190px,1.3fr) minmax(150px,1.2fr) 100px 84px 26px}
+#main .list>table.table:has(th[data-name=cUrbanInterest]) td[data-name=status]{grid-area:state}#main .list>table.table:has(th[data-name=cUrbanInterest]) td[data-name=cUrbanInterest]{grid-area:want;font-weight:600}#main .list>table.table:has(th[data-name=cUrbanInterest]) td[data-name=cUrbanOpened]{grid-area:date;color:#6d6980}#main .list>table.table:has(th[data-name=cUrbanInterest]) td[data-name=cUrbanOpened] span::before{content:"פנייה: "}
+#main .list>table.table:has(th[data-name=cUrbanInterest]) td[data-name=cUrbanExisting]{grid-area:exist}
+#main .list>table.table:has(th[data-name=dateEnd]):has(th[data-name=priority])>tbody>tr{grid-template:"check icon name state date rep menu" auto "check icon parent prio date rep menu" auto/22px 46px minmax(180px,2fr) 130px 150px 100px 26px}
+#main .list>table.table:has(th[data-name=dateEnd]):has(th[data-name=priority]) td[data-name=parent]{grid-area:parent;color:#5d586e}#main .list>table.table:has(th[data-name=dateEnd]):has(th[data-name=priority]) td[data-name=status]{grid-area:state}#main .list>table.table:has(th[data-name=dateEnd]):has(th[data-name=priority]) td[data-name=priority]{grid-area:prio}#main .list>table.table:has(th[data-name=dateEnd]):has(th[data-name=priority]) td[data-name=dateEnd]{grid-area:date;font-weight:600}
+}
+#main td[data-name=cUrbanExisting] span,#main .detail .field[data-name=cUrbanExisting] span:not(.none-value){display:inline-block;padding:3px 13px;border-radius:99px;background:#fff0d6;color:#8a4b00;font-weight:600}
+#main .detail .cell:is([data-name=cUrbanExisting],[data-name=cUrbanCheck]):has(.none-value){display:none}
+/* A customer who has not bought yet, and an order that waits for a person, look different */
+:is(td,.cell,.field):is([data-name=cUrbanStatus]) span[title^="עוד"]{background:#eeecf3!important;color:#5d586e!important}
+:is(td,.cell):is([data-name=cUrbanOrderStatus]) span:is([title^="ממתינה"],[title^="התשלום נדחה"],[title^="נעצרה"],[title^="מוקפאת"]){background:#fff0d6!important;color:#8a4b00!important}
+/* The lead card and the date in the tiles */
+#main .detail .middle .row:has(>[data-name=cUrbanInterest]){display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin:4px 0 18px}
+#main .detail .middle .row:has(>[data-name=cUrbanInterest])::before,#main .detail .middle .row:has(>[data-name=cUrbanInterest])::after{content:none}
+#main .detail .middle .row:has(>[data-name=cUrbanInterest])>.cell{float:none;width:auto;min-height:104px;margin:0;padding:16px 20px;border:1px solid #e4d6fd;border-radius:20px;background:linear-gradient(135deg,#fbf9ff,#f1eaff)}
+#main .detail[data-scope=Lead] .middle .cell[data-name=name]:not(:has(input)){display:none}
+#main .detail .field:is([data-name=cUrbanCount],[data-name=cUrbanLastDate],[data-name=cUrbanInterest],[data-name=cUrbanOpened]):not(:has(input)){color:#3b1780;font:700 1.25rem/1.5 Rubik,sans-serif}
+
+/* The home page: quick actions, my tasks and the orders that wait for a person */
+.dashlet[data-name=Memo]{border:0;background:none;box-shadow:none}
+.dashlet[data-name=Memo]>.panel-heading{display:none}
+.dashlet[data-name=Memo] .dashlet-body{padding:4px 0}
+.dashlet[data-name=Memo] p{display:flex;flex-wrap:wrap;gap:12px;margin:0}
+.dashlet[data-name=Memo] a{padding:12px 24px;border:1px solid #d4c3fb;border-radius:99px;background:#fff;color:#4c1aa3;font-weight:700;text-decoration:none}
+.dashlet[data-name=Memo] a:first-child{border-color:#7c3aed;background:#7c3aed;color:#fff;box-shadow:0 14px 26px -14px rgba(124,58,237,.9)}
+.dashlet[data-name=Memo] a:hover{border-color:#7c3aed}
+.dashlet[data-id=urban-care] .list-row::before{content:"\f0f3";background:linear-gradient(135deg,#f59e0b,#ea580c)}
+.dashlet[data-id=urban-care] [data-name=cUrbanBuyer]{grid-area:state;color:#5d586e;text-align:right}
+.dashlet[data-id=urban-care] .list-row{grid-template:"icon name amount menu" auto "icon state rep menu" auto "icon order rep menu" auto/46px minmax(0,1fr) auto 28px}
+.dashlet[data-id=urban-care] [data-name=cUrbanOrderStatus]{justify-self:start}
+.dashlet[data-name=Tasks]{border-radius:24px;box-shadow:0 30px 60px -44px rgba(40,16,96,.7)}
+.dashlet[data-name=Tasks]>.panel-heading{height:auto;padding:18px 22px 10px}
+.dashlet[data-name=Tasks]>.panel-heading .panel-title{color:#0a0a0f;font-size:1.3rem;font-weight:800}
+.dashlet[data-name=Tasks] .color-icon{display:none}
+.dashlet[data-name=Tasks] .list-group{display:grid;gap:10px;padding:6px 14px 12px}
+.dashlet[data-name=Tasks] .list-row{padding:14px 18px;border:1px solid #ece6f8;border-radius:18px;background:#fbf9ff}
+.dashlet[data-name=Tasks] [data-name=name] a{font:700 1.08rem/1.4 Rubik,sans-serif}
+.dashlet .no-data{padding:26px 20px;color:#5d586e;font-size:1.05rem;text-align:center}
+#main .dashlet .no-data{border:0;padding:34px 20px}
+.dashlet[data-id=urban-care] [data-name=cUrbanOrderStatus] span{display:inline-block;padding:3px 13px;border-radius:99px;font-size:.9rem;font-weight:600}
+#main td:is([data-name=phoneNumber],[data-name=emailAddress]) a:has(>span:empty){display:none}
+/* What only the rep writes: my status, when to call back and my notes */
+@media(min-width:1000px){#main .list td[data-name=cRepStatus]{grid-area:care}}
+#main .detail .middle .panel:has(>.panel-body [data-name=cRepNote]){border:2px solid #c4b5fd;background:#fbf9ff}
+#main .detail .middle .panel:has(>.panel-body [data-name=cRepNote]) .panel-title::before{content:"\f044";margin-left:10px;color:#7c3aed;font:900 1rem "Font Awesome 6 Free","Font Awesome 5 Free"}
+#main .detail .middle .panel+.panel{margin-top:14px}
+#main .dashlet[data-name=Memo],.dashlet[data-name=Memo] .panel-body{overflow:visible;height:auto!important;background:none!important;box-shadow:none!important}
+.dashlet[data-name=Memo] .dashlet-body{padding:10px 4px}

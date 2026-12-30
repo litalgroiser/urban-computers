@@ -1,0 +1,62 @@
+[
+  {
+    "label": "",
+    "rows": [
+      [
+        {
+          "name": "name",
+          "fullWidth": true
+        }
+      ],
+      [
+        {
+          "name": "cUrbanInterest"
+        },
+        {
+          "name": "status"
+        },
+        {
+          "name": "cUrbanOpened"
+        }
+      ]
+    ]
+  },
+  {
+    "label": "My Work",
+    "rows": [
+      [
+        {
+          "name": "cRepNextDate"
+        },
+        {
+          "name": "cRepNote"
+        }
+      ]
+    ]
+  },
+  {
+    "label": "",
+    "rows": [
+      [
+        {
+          "name": "cUrbanExisting",
+          "fullWidth": true
+        }
+      ],
+      [
+        {
+          "name": "phoneNumber"
+        },
+        {
+          "name": "emailAddress"
+        }
+      ],
+      [
+        {
+          "name": "description",
+          "fullWidth": true
+        }
+      ]
+    ]
+  }
+]

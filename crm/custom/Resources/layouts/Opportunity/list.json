@@ -1,0 +1,30 @@
+[
+  {
+    "name": "name",
+    "link": true
+  },
+  {
+    "name": "cUrbanBuyer"
+  },
+  {
+    "name": "cUrbanSummary"
+  },
+  {
+    "name": "createdAt"
+  },
+  {
+    "name": "stage"
+  },
+  {
+    "name": "cUrbanOrderStatus"
+  },
+  {
+    "name": "amount"
+  },
+  {
+    "name": "assignedUser"
+  },
+  {
+    "name": "cRepStatus"
+  }
+]

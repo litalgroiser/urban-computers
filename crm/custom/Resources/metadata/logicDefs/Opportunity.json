@@ -19,6 +19,66 @@
           }
         ]
       }
+    },
+    "cUrbanOrderStatus": {
+      "readOnly": {
+        "conditionGroup": [
+          {
+            "type": "isNotEmpty",
+            "attribute": "id"
+          }
+        ]
+      }
+    },
+    "cUrbanItems": {
+      "readOnly": {
+        "conditionGroup": [
+          {
+            "type": "isNotEmpty",
+            "attribute": "id"
+          }
+        ]
+      }
+    },
+    "cUrbanLab": {
+      "readOnly": {
+        "conditionGroup": [
+          {
+            "type": "isNotEmpty",
+            "attribute": "id"
+          }
+        ]
+      }
+    },
+    "cUrbanCustomer": {
+      "readOnly": {
+        "conditionGroup": [
+          {
+            "type": "isNotEmpty",
+            "attribute": "id"
+          }
+        ]
+      }
+    },
+    "cUrbanBuyer": {
+      "readOnly": {
+        "conditionGroup": [
+          {
+            "type": "isNotEmpty",
+            "attribute": "id"
+          }
+        ]
+      }
+    },
+    "cUrbanSummary": {
+      "readOnly": {
+        "conditionGroup": [
+          {
+            "type": "isNotEmpty",
+            "attribute": "id"
+          }
+        ]
+      }
     }
   }
 }

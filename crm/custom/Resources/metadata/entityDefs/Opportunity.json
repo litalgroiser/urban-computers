@@ -8,6 +8,56 @@
     "cUrbanNote": {
       "type": "varchar",
       "maxLength": 255
+    },
+    "cUrbanOrderStatus": {
+      "type": "varchar",
+      "maxLength": 60
+    },
+    "cUrbanItems": {
+      "type": "text",
+      "seeMoreDisabled": true
+    },
+    "cUrbanLab": {
+      "type": "text",
+      "seeMoreDisabled": true
+    },
+    "cUrbanCustomer": {
+      "type": "text",
+      "seeMoreDisabled": true
+    },
+    "cUrbanBuyer": {
+      "type": "varchar",
+      "maxLength": 255
+    },
+    "cUrbanSummary": {
+      "type": "varchar",
+      "maxLength": 255
+    },
+    "cRepStatus": {
+      "type": "enum",
+      "options": [
+        "",
+        "In Progress",
+        "Waiting for Customer",
+        "Call Back",
+        "Done"
+      ],
+      "default": "",
+      "style": {
+        "In Progress": "primary",
+        "Waiting for Customer": "info",
+        "Call Back": "warning",
+        "Done": "success"
+      },
+      "displayAsLabel": true
+    },
+    "cRepNextDate": {
+      "type": "date"
+    },
+    "cRepNote": {
+      "type": "text",
+      "rowsMin": 3,
+      "seeMoreDisabled": true
     }
   }
 }

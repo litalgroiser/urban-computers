@@ -4,18 +4,58 @@
     "rows": [
       [
         {
-          "name": "cUrbanStatus"
-        },
-        {
-          "name": "cUrbanWarning"
+          "name": "name",
+          "fullWidth": true
         }
       ],
       [
         {
-          "name": "name"
+          "name": "cUrbanTotal"
         },
         {
-          "name": "assignedUser"
+          "name": "cUrbanCount"
+        },
+        {
+          "name": "cUrbanLastDate"
+        },
+        {
+          "name": "cUrbanStatus"
+        }
+      ]
+    ]
+  },
+  {
+    "label": "My Work",
+    "rows": [
+      [
+        {
+          "name": "cRepStatus"
+        },
+        {
+          "name": "cRepNextDate"
+        }
+      ],
+      [
+        {
+          "name": "cRepNote",
+          "fullWidth": true
+        }
+      ]
+    ]
+  },
+  {
+    "label": "",
+    "rows": [
+      [
+        {
+          "name": "cUrbanWarning",
+          "fullWidth": true
+        }
+      ],
+      [
+        {
+          "name": "cUrbanCheck",
+          "fullWidth": true
         }
       ],
       [
@@ -24,14 +64,6 @@
         },
         {
           "name": "emailAddress"
-        }
-      ],
-      [
-        {
-          "name": "cUrbanTotal"
-        },
-        {
-          "name": "cUrbanCheck"
         }
       ],
       [

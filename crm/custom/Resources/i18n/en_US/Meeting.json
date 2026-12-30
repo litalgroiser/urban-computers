@@ -1,0 +1,50 @@
+{
+  "fields": {
+    "name": "נושא",
+    "parent": "שייך אל",
+    "status": "מצב",
+    "dateStart": "התחלה",
+    "dateEnd": "סיום",
+    "duration": "משך",
+    "description": "הערות",
+    "users": "משתתפים מהצוות",
+    "contacts": "לקוחות",
+    "leads": "לידים",
+    "reminders": "תזכורות",
+    "account": "חברה",
+    "acceptanceStatus": "אישור הגעה",
+    "isAllDay": "כל היום",
+    "direction": "כיוון",
+    "joinUrl": "קישור להצטרפות"
+  },
+  "options": {
+    "status": {
+      "Planned": "מתוכננת",
+      "Held": "התקיימה",
+      "Not Held": "לא התקיימה"
+    },
+    "acceptanceStatus": {
+      "None": "ללא",
+      "Accepted": "אושר",
+      "Declined": "נדחה",
+      "Tentative": "אולי"
+    }
+  },
+  "presetFilters": {
+    "planned": "מתוכננות",
+    "held": "התקיימו",
+    "todays": "של היום"
+  },
+  "massActions": {
+    "setHeld": "סימון שהתקיימו",
+    "setNotHeld": "סימון שלא התקיימו"
+  },
+  "labels": {
+    "Create Meeting": "פגישה חדשה",
+    "Set Held": "סימון שהתקיימה",
+    "Set Not Held": "סימון שלא התקיימה",
+    "Send Invitations": "שליחת הזמנות",
+    "All-Day": "כל היום",
+    "Acceptance": "אישור הגעה"
+  }
+}

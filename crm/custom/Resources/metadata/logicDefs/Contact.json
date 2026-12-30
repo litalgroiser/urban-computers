@@ -59,6 +59,46 @@
           }
         ]
       }
+    },
+    "cUrbanCount": {
+      "readOnly": {
+        "conditionGroup": [
+          {
+            "type": "isNotEmpty",
+            "attribute": "id"
+          }
+        ]
+      }
+    },
+    "cUrbanLastDate": {
+      "readOnly": {
+        "conditionGroup": [
+          {
+            "type": "isNotEmpty",
+            "attribute": "id"
+          }
+        ]
+      }
+    },
+    "cUrbanLastItems": {
+      "readOnly": {
+        "conditionGroup": [
+          {
+            "type": "isNotEmpty",
+            "attribute": "id"
+          }
+        ]
+      }
+    },
+    "description": {
+      "readOnly": {
+        "conditionGroup": [
+          {
+            "type": "isNotEmpty",
+            "attribute": "cUrbanId"
+          }
+        ]
+      }
     }
   }
 }

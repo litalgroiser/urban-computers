@@ -1,0 +1,5 @@
+{
+  "primaryFilterClassNameMap": {
+    "needsRep": "Espo\\Custom\\Classes\\Select\\Opportunity\\PrimaryFilters\\NeedsRep"
+  }
+}

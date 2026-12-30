@@ -1,0 +1,5 @@
+{
+  "primaryFilterClassNameMap": {
+    "buyers": "Espo\\Custom\\Classes\\Select\\Contact\\PrimaryFilters\\Buyers"
+  }
+}

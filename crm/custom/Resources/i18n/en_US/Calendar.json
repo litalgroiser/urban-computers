@@ -1,0 +1,23 @@
+{
+  "modes": {
+    "month": "חודש",
+    "week": "שבוע",
+    "day": "יום",
+    "agendaWeek": "שבוע",
+    "agendaDay": "יום",
+    "timeline": "ציר זמן"
+  },
+  "labels": {
+    "Today": "היום",
+    "Create": "יצירה",
+    "Shared": "משותף",
+    "Add User": "הוספת משתמש",
+    "current": "נוכחי",
+    "time": "שעה",
+    "User List": "משתמשים",
+    "View Calendar": "לכל היומן",
+    "Create Shared View": "יצירת תצוגה משותפת",
+    "Edit Shared View": "עריכת התצוגה המשותפת",
+    "Shared Mode Options": "אפשרויות"
+  }
+}

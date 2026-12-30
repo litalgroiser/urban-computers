@@ -5,6 +5,48 @@
     "cUrbanWarning": "אזהרה",
     "cUrbanCheck": "לבדיקה",
     "cUrbanTotal": "סך הרכישות (₪)",
-    "cUrbanPurchases": "מה קנה"
+    "cUrbanPurchases": "מה קנה",
+    "name": "שם",
+    "phoneNumber": "טלפון",
+    "emailAddress": "מייל",
+    "assignedUser": "נציג אחראי",
+    "description": "חברה",
+    "createdAt": "נוצר",
+    "modifiedAt": "עודכן",
+    "cUrbanCount": "מספר רכישות",
+    "cUrbanLastDate": "רכישה אחרונה",
+    "cUrbanLastItems": "מה קנה לאחרונה",
+    "cRepStatus": "סטטוס הטיפול שלי",
+    "cRepNextDate": "לחזור ללקוח בתאריך",
+    "cRepNote": "ההערות שלי"
+  },
+  "presetFilters": {
+    "buyers": "קנו",
+    "portalUsers": "משתמשי פורטל",
+    "notPortalUsers": "לא משתמשי פורטל",
+    "accountActive": "קשר פעיל"
+  },
+  "labels": {
+    "Create Contact": "לקוח חדש",
+    "My Work": "הטיפול שלי"
+  },
+  "links": {
+    "opportunities": "עסקאות"
+  },
+  "options": {
+    "phoneNumber": {
+      "Mobile": "נייד",
+      "Office": "משרד",
+      "Home": "בית",
+      "Fax": "פקס",
+      "Other": "אחר"
+    },
+    "cRepStatus": {
+      "": "ללא סטטוס",
+      "In Progress": "בטיפול",
+      "Waiting for Customer": "מחכה ללקוח",
+      "Call Back": "לחזור ללקוח",
+      "Done": "טופל"
+    }
   }
 }
