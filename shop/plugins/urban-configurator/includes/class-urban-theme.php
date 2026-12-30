@@ -12,11 +12,15 @@ class Urban_Theme
             wp_enqueue_style('urban-shop', plugin_dir_url(__DIR__) . $file, [], filemtime(plugin_dir_path(__DIR__) . $file));
             wp_dequeue_style('storefront-fonts'); // our fonts are served from the plugin
             wp_enqueue_script('wc-cart-fragments'); // keeps the number on the cart button up to date
-            if (is_checkout() && !is_order_received_page()) {
+            if (is_checkout()) {
                 $file = 'assets/checkout.js';
                 wp_enqueue_script('urban-checkout', plugin_dir_url(__DIR__) . $file, ['jquery'], filemtime(plugin_dir_path(__DIR__) . $file), true);
             }
         }, 100);
+        // Checkout order: customer details, the card under them, and only the order at the side
+        remove_action('woocommerce_checkout_order_review', 'woocommerce_checkout_payment', 20);
+        add_action('woocommerce_checkout_after_customer_details', 'woocommerce_checkout_payment');
+        add_action('woocommerce_checkout_order_review', [Urban_Test_Gateway::class, 'answer'], 20);
         add_filter('body_class', fn ($classes) => [...$classes, 'urban-shop']);
         // The logo in the browser tab, on the admin login page and in every mail the shop sends
         add_action('wp_head', [self::class, 'icon']);

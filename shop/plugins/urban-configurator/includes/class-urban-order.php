@@ -30,6 +30,14 @@ class Urban_Order
         // The first page of the account shows the customer's own orders instead of a general text
         add_filter('wc_get_template', fn ($file, $name) => $name === 'myaccount/dashboard.php' ? plugin_dir_path(__DIR__) . 'templates/dashboard.php' : $file, 10, 2);
         add_filter('woocommerce_checkout_required_field_notice', fn ($notice) => str_replace('חיוב ', '', $notice)); // "phone", not "billing phone"
+        add_action('woocommerce_after_checkout_validation', function ($data, WP_Error $errors) {
+            foreach (['billing_email' => 'כתובת המייל לא תקינה. צריך כתובת כמו name@example.com.', 'billing_phone' => 'מספר הטלפון לא תקין. צריך מספר כמו 050-1234567.'] as $field => $message) {
+                if ($errors->get_error_message("{$field}_validation")) {
+                    $errors->remove("{$field}_validation");
+                    $errors->add("{$field}_validation", $message, ['id' => $field]);
+                }
+            }
+        }, 10, 2);
         // The mail. PNG and JPG here, because some mail programs do not show WebP
         add_filter('woocommerce_email_order_items_args', fn ($args) => ['show_image' => true] + $args);
         add_filter('woocommerce_order_item_thumbnail', [self::class, 'mail_thumbnail'], 10, 2);
@@ -111,7 +119,7 @@ class Urban_Order
             default => 'עוד לא קיבלנו אישור על התשלום. אין צורך לשלם שוב. ההזמנה תעבור למעבדה אחרי שהתשלום יאושר.',
         };
         ?>
-<section class="urban-thanks">
+<section class="urban-thanks"<?php echo $order->has_status('pending') && $order->get_payment_method() === 'urban_test' ? ' data-no-answer="' . esc_attr($order->get_order_number()) . '"' : ''; ?>>
   <div>
     <?php if ($waiting) : ?>
     <h2>שמרנו את ההזמנה</h2>

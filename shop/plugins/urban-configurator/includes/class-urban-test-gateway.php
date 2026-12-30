@@ -31,16 +31,33 @@ class Urban_Test_Gateway extends WC_Payment_Gateway
     {
         ?>
 <p class="urban-demo"><strong>כרטיסי דמה, לטובת הבדיקה בלבד.</strong> שום כסף לא עובר. אין להקליד כרטיס אמיתי: הוא לא יתקבל, ומספר הכרטיס לא נשלח ולא נשמר.</p>
-<p class="urban-field"><label for="urban_outcome">איזה כרטיס דמה לנסות?</label>
-<select id="urban_outcome" name="urban_outcome"><?php foreach (self::CARDS as $code => [$label, $number]) {
-    printf('<option value="%s" data-number="%s" data-expiry="%s">%s</option>', esc_attr($code), esc_attr($number), $code === 'expired_card' ? '01/24' : '12/30', esc_html($label));
-} ?></select></p>
 <fieldset class="urban-card">
 <legend class="screen-reader-text">פרטי כרטיס הדמה</legend>
 <p class="urban-field"><label for="urban_number">מספר כרטיס</label><input id="urban_number" type="text" inputmode="numeric" maxlength="19" autocomplete="off" dir="ltr" value="4242 4242 4242 4242"></p>
 <p class="urban-field"><label for="urban_holder">שם בעל הכרטיס</label><input id="urban_holder" type="text" autocomplete="off" value="ישראל ישראלי"></p>
 <p class="urban-field"><label for="urban_expiry">תוקף</label><input id="urban_expiry" type="text" inputmode="numeric" maxlength="5" placeholder="MM/YY" autocomplete="off" dir="ltr" value="12/30"></p>
 <p class="urban-field"><label for="urban_cvc">קוד אבטחה (CVV)</label><input id="urban_cvc" type="text" inputmode="numeric" maxlength="3" autocomplete="off" dir="ltr" value="123"></p>
+</fieldset>
+<details class="urban-refusals"><summary>לבדוק תשלום שנדחה</summary>
+<p>לחיצה ממלאת כרטיס דמה שחברת האשראי דוחה:</p>
+<?php foreach (array_filter(self::CARDS, fn ($card) => $card[2] !== '') as $code => [$label, $number]) {
+    printf('<button type="button" data-code="%s" data-number="%s" data-expiry="%s">%s</button> ', esc_attr($code), esc_attr($number), $code === 'expired_card' ? '01/24' : '12/30', esc_html($label));
+} ?></details>
+        <?php
+        if (is_wc_endpoint_url('order-pay')) {
+            self::answer(); // paying later from the account: there is no order summary with this choice on that page
+        }
+    }
+
+    /** What the pretended card company answers. */
+    public static function answer(): void
+    {
+        ?>
+<fieldset class="urban-answer">
+<legend>מה תענה חברת האשראי? <small>לבדיקה בלבד</small></legend>
+<label><input type="radio" name="urban_answer" value="approved" checked> הכול תקין, התשלום עובר</label>
+<label><input type="radio" name="urban_answer" value="no_response"> אין תשובה מחברת האשראי</label>
+<input type="hidden" id="urban_outcome" name="urban_outcome" value="approved">
 </fieldset>
         <?php
     }
@@ -59,7 +76,7 @@ class Urban_Test_Gateway extends WC_Payment_Gateway
         }
         $outcome = sanitize_key(wp_unslash($_POST['urban_outcome'] ?? ''));
         if (!isset(self::CARDS[$outcome])) {
-            wc_add_notice('צריך לבחור כרטיס דמה.', 'error');
+            wc_add_notice('צריך לבחור מה תענה חברת האשראי.', 'error');
             return ['result' => 'failure'];
         }
         $reason = self::CARDS[$outcome][2];

@@ -44,7 +44,7 @@ body.urban-shop{background:#fff radial-gradient(900px 620px at 12% 0,#efe6ff,tra
 .urban-shop :is(a.button,button.button,input.button,.button.alt):hover{background:var(--u-deep);color:#fff}
 .urban-shop :is(button,input).button:disabled{background:#e3dfee;color:#5d586e;opacity:1!important;box-shadow:none;cursor:not-allowed}
 .urban-shop .form-row label{font-weight:600;color:var(--u-ink)}
-.urban-shop :is(.input-text,.form-row select,select[name=urban_outcome],.urban-card input),.urban-shop .select2-container .select2-selection--single{width:100%;min-height:48px;padding:10px 14px;box-sizing:border-box;border:1px solid var(--u-field);border-radius:12px;background:#fff;color:var(--u-ink);box-shadow:none}
+.urban-shop :is(.input-text,.form-row select,.urban-card input),.urban-shop .select2-container .select2-selection--single{width:100%;min-height:48px;padding:10px 14px;box-sizing:border-box;border:1px solid var(--u-field);border-radius:12px;background:#fff;color:var(--u-ink);box-shadow:none}
 .urban-shop .select2-container .select2-selection__rendered{padding:0;line-height:26px}
 .urban-shop .select2-container .select2-selection__arrow{height:46px}
 .urban-shop .required{color:#b4123f;text-decoration:none;border:0}
@@ -81,11 +81,12 @@ body.urban-shop{background:#fff radial-gradient(900px 620px at 12% 0,#efe6ff,tra
 
 /* Checkout */
 @media (min-width:1001px){
-  .urban-shop form.woocommerce-checkout{display:grid;grid-template-columns:minmax(0,1fr) 430px;grid-template-rows:auto auto 1fr;gap:0 28px;align-items:start}
+  .urban-shop form.woocommerce-checkout{display:grid;grid-template-columns:minmax(0,1fr) 430px;grid-template-rows:auto auto 1fr auto;gap:0 28px;align-items:start}
   .urban-shop form.woocommerce-checkout>.woocommerce-NoticeGroup{grid-column:1/-1}
   .urban-shop #customer_details{grid-column:1;grid-row:2/span 2}
+  .urban-shop form.woocommerce-checkout>#payment{grid-column:1;grid-row:4}
   .urban-shop #order_review_heading{grid-column:2;grid-row:2}
-  .urban-shop #order_review{grid-column:2;grid-row:3}
+  .urban-shop #order_review{grid-column:2;grid-row:3/span 2;position:sticky;top:104px}
 }
 .urban-shop form.woocommerce-checkout{margin:0}
 .urban-shop #customer_details :is(.col-1,.col-2){float:none;width:auto;margin:0}
@@ -352,3 +353,22 @@ body.urban-shop.urban-shop .woocommerce-orders-table .woocommerce-button.cancel{
 /* Narrow phones: the name, the account and the cart with its number fit in one line */
 @media (max-width:430px){.urban-shop .urban-bar{gap:6px;padding-inline:12px 8px}.urban-shop .urban-bar .urban-logo{gap:7px;font-size:1.12rem}.urban-shop .urban-bar .urban-logo img{width:32px;height:32px}.urban-shop a.urban-cart-link{gap:6px;padding:9px 13px;font-size:.95rem}}
 @media (max-width:375px){.urban-shop .urban-bar .urban-logo strong{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+
+/* Checkout: the payment is a card under the customer details, the answer of the card company is next to the order */
+.urban-shop form.woocommerce-checkout>#payment{float:none;width:auto;margin:24px 0 0;padding:28px;box-sizing:border-box;border-radius:24px;background:#fff;box-shadow:0 30px 70px -40px rgba(40,16,96,.55)}
+.urban-shop form.woocommerce-checkout>#payment:before{content:"אמצעי תשלום";display:block;margin-bottom:14px;color:var(--u-ink);font:800 1.5rem var(--u-head)}
+.urban-shop .urban-refusals{margin-top:4px}
+.urban-shop .urban-refusals summary{padding:6px 0;color:var(--u-deep);font-weight:600;cursor:pointer}
+.urban-shop .urban-refusals p{margin:4px 0 8px}
+.urban-shop .urban-refusals button{margin:0 0 8px 4px;padding:8px 14px;border:1px solid var(--u-field);border-radius:99px;background:#fff;color:var(--u-ink);font-size:.95rem;font-weight:600}
+.urban-shop .urban-refusals button[aria-pressed=true]{border-color:var(--u-purple);background:var(--u-purple);color:#fff}
+.urban-shop .urban-answer{display:grid;gap:8px;margin:22px 0 0;padding:18px;border:1px dashed var(--u-purple);border-radius:18px;background:var(--u-lavender)}
+.urban-shop .urban-answer legend{float:inline-start;width:100%;margin:0;padding:0;color:var(--u-ink);font:700 1.05rem var(--u-head)}
+.urban-shop .urban-answer small{color:#5b5670;font:600 .9rem var(--u-body)}
+.urban-shop .urban-answer label{display:flex;align-items:center;gap:10px;margin:0;padding:12px 14px;border:1px solid var(--u-line);border-radius:14px;background:#fff;color:var(--u-ink);font-weight:600;cursor:pointer}
+.urban-shop .urban-answer label:has(:checked){border-color:var(--u-purple);box-shadow:inset 0 0 0 1px var(--u-purple)}
+.urban-shop .urban-answer input[type=radio]{width:18px;height:18px;margin:0;accent-color:var(--u-purple)}
+@media (max-width:640px){.urban-shop form.woocommerce-checkout>#payment{padding:18px}}
+.urban-shop .urban-answer legend{background:none}
+/* On a phone the order comes before the payment, so the button is the last thing */
+@media (max-width:1000px){.urban-shop form.woocommerce-checkout{display:flex;flex-direction:column}.urban-shop form.woocommerce-checkout>#payment{order:2}}

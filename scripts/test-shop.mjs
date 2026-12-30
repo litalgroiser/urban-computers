@@ -103,7 +103,7 @@ try {
   await test('only demo cards, no card number is sent, and no bank transfer', async () => {
     const c = new Customer(); await c.add('BASE-OFFICE');
     const html = await c.html('/checkout/');
-    const inputs = html.match(/<input id="urban_[^>]*>/g); assert.equal(inputs.length, 4);
+    const inputs = html.match(/<input id="urban_(number|holder|expiry|cvc)"[^>]*>/g); assert.equal(inputs.length, 4);
     for (const i of inputs) assert.doesNotMatch(i, / name=/);
     assert.match(html, /לטובת הבדיקה בלבד/); assert.doesNotMatch(html, /payment_method_bacs/);
     assert.equal((await c.checkout('4111111111111111')).result, 'failure');
