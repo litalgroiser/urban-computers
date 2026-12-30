@@ -44,6 +44,7 @@ woocommerce_calc_taxes no
 woocommerce_enable_coupons no
 woocommerce_manage_stock no
 woocommerce_enable_guest_checkout yes
+woocommerce_checkout_phone_field required
 woocommerce_enable_shipping_calc no
 woocommerce_checkout_privacy_policy_text הפרטים ישמשו לטיפול בהזמנה בלבד. זו חנות הדגמה, אז עדיף למלא פרטים מומצאים.
 woocommerce_coming_soon no

@@ -39,11 +39,11 @@ export class Customer {
   store(path, body) {
     return this.request(`/wp-json/wc/store/v1/${path}`, { method: 'POST', body: JSON.stringify(body), headers: { nonce: this.nonce, 'content-type': 'application/json' } });
   }
-  async checkout(outcome) {
+  async checkout(outcome, phone = '050-0000000') {
     const nonce = (await this.html('/checkout/')).match(/name="woocommerce-process-checkout-nonce" value="([^"]+)"/)?.[1];
     if (!nonce) return { result: 'no checkout' };
     const body = new URLSearchParams({ 'woocommerce-process-checkout-nonce': nonce, billing_first_name: 'בדיקה', billing_last_name: 'אוטומטית',
-      billing_country: 'IL', billing_address_1: 'רחוב הדמה 1', billing_city: 'תל אביב', billing_postcode: '6100000', billing_phone: '050-0000000',
+      billing_country: 'IL', billing_address_1: 'רחוב הדמה 1', billing_city: 'תל אביב', billing_postcode: '6100000', billing_phone: phone,
       billing_email: `${RUN}@example.com`, payment_method: 'urban_test', urban_outcome: outcome });
     return (await this.request('/?wc-ajax=checkout', { method: 'POST', body })).json();
   }

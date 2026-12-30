@@ -78,6 +78,14 @@ try {
     assert.equal((await c.cart()).items.length, 0);
   });
 
+  await test('an order without a phone number is refused', async () => {
+    const c = new Customer(); await c.add('BASE-OFFICE');
+    const before = (await mine()).length;
+    const r = await c.checkout('approved', ''); assert.equal(r.result, 'failure'); assert.match(r.messages, /טלפון/);
+    assert.equal((await mine()).length, before);
+    assert.equal((await c.checkout('approved')).result, 'success');
+  });
+
   await test('declined, then a second try on the same order succeeds', async () => {
     const c = new Customer(); await c.add('BASE-OFFICE');
     const before = (await mine()).length;
