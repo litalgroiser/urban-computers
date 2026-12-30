@@ -11,20 +11,19 @@
   const picture = form.querySelector('.urban-picture');
   let latest = 0;
 
-  // The drawing only shows what is chosen or already inside the base model
+  // The picture only shows what is chosen or already inside the base model
   function draw() {
     const base = form.querySelector('[data-base]:has(input:checked)');
     const included = base.dataset.included.split(' ');
     const has = (code) => included.includes(code) || Boolean(form.querySelector(`[data-code="${code}"] input:checked`));
-    const light = (selector, on) => picture.querySelector(selector).classList.toggle('on', on);
-    light('.gpu', has('GPU-MID') || has('GPU-HIGH'));
-    picture.querySelector('.gpu').classList.toggle('strong', has('GPU-HIGH'));
-    light('.psu', has('PSU-750'));
-    light('.tubes', has('COOL-LIQ'));
-    for (const disk of picture.querySelectorAll('[data-part]')) disk.classList.toggle('on', has(disk.dataset.part));
     const extra = form.querySelector('[data-code][data-ram]');
     const sticks = Number(base.dataset.ram) / Number(extra.dataset.ram) + Number(extra.querySelector('select').value);
-    picture.querySelectorAll('.ram .part').forEach((stick, i) => stick.classList.toggle('on', i < sticks));
+    const on = new Set([`ram${Math.min(sticks, 8)}${has('COOL-LIQ') ? '-liquid' : ''}`]);
+    if (has('GPU-HIGH')) on.add('gpu-high'); else if (has('GPU-MID')) on.add('gpu-mid');
+    if (has('PSU-750')) on.add('psu');
+    if (has('COOL-LIQ')) on.add('liquid');
+    for (const size of [1, 2, 4]) if (has(`SSD-${size}TB`)) on.add(`ssd${size}`);
+    for (const layer of picture.querySelectorAll('[data-layer]')) layer.classList.toggle('on', on.has(layer.dataset.layer));
   }
 
   function list(quote) {
@@ -88,6 +87,13 @@
       submit.disabled = false;
     }
   }
+  // Moving pictures need a way to stop them
+  const stage = form.querySelector('.urban-stage');
+  const motion = stage.querySelector('.urban-motion');
+  motion.addEventListener('click', () => {
+    const still = stage.classList.toggle('is-still');
+    motion.setAttribute('aria-pressed', String(still));
+  });
   // On a phone the summary is far below, so the total stays at the bottom until the summary is on the screen
   mobile.hidden = false;
   new IntersectionObserver(([entry]) => mobile.classList.toggle('is-away', entry.isIntersecting)).observe(form.querySelector('.urban-summary'));

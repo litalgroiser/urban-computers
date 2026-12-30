@@ -98,14 +98,25 @@ class Urban_Page
         ?>
 <form class="urban" method="post" data-quote="<?php echo esc_url(WC_AJAX::get_endpoint('urban_quote')); ?>">
   <?php wp_nonce_field('urban_add', 'urban_nonce'); ?>
-  <div class="urban-main">
-    <header class="urban-hero">
+  <header class="urban-hero">
+    <div>
       <h1><span>המחשב שלכם,</span> <strong>בהרכבה <em>אישית</em></strong></h1>
       <p>בוחרים דגם ושדרוגים, ורואים מיד מה מתאים וכמה זה עולה.</p>
-    </header>
+      <a class="button" href="#urban-build">מתחילים להרכיב</a>
+    </div>
+    <div class="urban-stage">
+      <?php echo self::image('hero', 1200, 1000, 'מחשב פתוח ופועל: כרטיס מסך ומקל זיכרון בדרך למקום שלהם', 'fetchpriority="high"'); // phpcs:ignore -- escaped inside ?>
+      <?php echo self::image('hero-dim', 1200, 1000, '', 'class="urban-dim"'); // phpcs:ignore -- escaped inside ?>
+      <i class="urban-fan" style="background-image:url(<?php echo esc_url(self::url('fanA')); ?>)"></i>
+      <i class="urban-fan is-front" style="background-image:url(<?php echo esc_url(self::url('fanB')); ?>)"></i>
+      <button type="button" class="urban-motion" aria-pressed="false">עצירת התנועה</button>
+    </div>
+  </header>
+  <div class="urban-main" id="urban-build">
     <fieldset><legend>דגם בסיס</legend><div class="urban-bases">
       <?php foreach ($catalog['bases'] as $code => $b) : ?>
       <label class="urban-row" data-base data-ram="<?php echo esc_attr($b['ramGb']); ?>" data-included="<?php echo esc_attr(implode(' ', $b['includedCodes'])); ?>">
+        <?php echo self::image($code, 840, 700); // phpcs:ignore -- escaped inside ?>
         <input type="radio" name="base" value="<?php echo esc_attr($code); ?>" <?php checked($base, $code); ?>>
         <span><strong><?php echo esc_html($b['name']); ?></strong><small><?php echo esc_html(implode(', ', ["זיכרון {$b['ramGb']}GB", ...$b['includes']])); ?></small></span>
         <b><?php echo esc_html($price($b['price'])); ?></b></label>
@@ -121,7 +132,8 @@ class Urban_Page
         <select name="<?php echo esc_attr($name); ?>"><?php for ($i = 0; $i <= $max; $i++) : ?><option value="<?php echo $i; ?>" <?php selected($parts[$code] ?? 0, $i); ?>><?php echo $i; ?></option><?php endfor; ?></select>
         <?php endif; ?>
         <span><strong><?php echo esc_html($c['name']); ?></strong><small class="urban-why" aria-live="polite"></small></span>
-        <b><?php echo esc_html(isset($c['price']) ? $price($c['price']) : "{$c['percentOfComputer']}% ממחיר המחשב"); ?></b></label>
+        <b><?php echo esc_html(isset($c['price']) ? $price($c['price']) : "{$c['percentOfComputer']}% ממחיר המחשב"); ?></b>
+        <?php echo self::image($code, 480, 384, '', 'loading="lazy"'); // phpcs:ignore -- escaped inside ?></label>
       <?php endforeach; ?>
     </div></fieldset>
     <?php endforeach; ?>
@@ -140,21 +152,31 @@ class Urban_Page
         return ob_get_clean();
     }
 
-    /** The computer as a drawing. configurator.js lights up what was chosen. The list below it says the same in words. */
+    /** A rendered picture from assets/3d, named after the catalog code. A code without a picture shows none. */
+    private static function image(string $name, int $width, int $height, string $alt = '', string $more = ''): string
+    {
+        $url = self::url($name);
+        return !$url ? '' : sprintf('<img src="%s" width="%d" height="%d" alt="%s" %s>', esc_url($url), $width, $height, esc_attr($alt), $more);
+    }
+
+    private static function url(string $name): string
+    {
+        $file = "assets/3d/{$name}.webp";
+        $path = plugin_dir_path(__DIR__) . $file;
+        return is_file($path) ? plugin_dir_url(__DIR__) . $file . '?v=' . filemtime($path) : '';
+    }
+
+    /** The computer as layers: a bare one, and a see-through picture for each part. configurator.js shows what was chosen. The list below it says the same in words. */
     private static function picture(): void
     {
-        ?>
-<svg class="urban-picture" viewBox="0 0 320 250" aria-hidden="true" focusable="false">
-  <rect class="case" x="6" y="6" width="308" height="232" rx="20"/>
-  <path class="case" d="M50 238v7M270 238v7"/>
-  <rect class="board" x="24" y="24" width="196" height="138" rx="10"/>
-  <g class="part cooler on"><circle cx="66" cy="72" r="30"/><circle cx="66" cy="72" r="9"/><path d="M66 42v21M66 81v21M36 72h21M75 72h21"/></g>
-  <g class="part tubes"><path d="M82 48C120 10 190 10 244 40M88 60C126 28 190 26 244 60"/><rect x="244" y="26" width="50" height="112" rx="8"/><circle cx="269" cy="54" r="17"/><circle cx="269" cy="109" r="17"/></g>
-  <g class="ram"><?php for ($i = 0; $i < 8; $i++) : ?><rect class="part" x="<?php echo 130 + $i * 10; ?>" y="42" width="6" height="58" rx="2"/><?php endfor; ?></g>
-  <g class="part gpu"><rect x="36" y="118" width="150" height="34" rx="7"/><circle cx="70" cy="135" r="11"/><circle cx="111" cy="135" r="11"/><circle class="extra" cx="152" cy="135" r="11"/></g>
-  <g class="part psu"><rect x="24" y="178" width="104" height="44" rx="8"/><circle cx="50" cy="200" r="14"/><path d="M78 192h36M78 200h36M78 208h24"/></g>
-  <g class="disks"><rect class="part on" x="146" y="178" width="32" height="44" rx="6"/><?php foreach (['SSD-1TB', 'SSD-2TB', 'SSD-4TB'] as $i => $code) : ?><rect class="part" data-part="<?php echo $code; ?>" x="<?php echo 186 + $i * 38; ?>" y="178" width="32" height="44" rx="6"/><?php endforeach; ?></g>
-</svg>
-        <?php
+        $layers = ['psu', 'ssd1', 'ssd2', 'ssd4', 'gpu-mid', 'gpu-high', 'liquid'];
+        for ($n = 1; $n <= 8; $n++) { // the air cooler hides a part of the memory, the liquid one does not
+            array_push($layers, "ram{$n}", "ram{$n}-liquid");
+        }
+        echo '<div class="urban-picture" aria-hidden="true">', self::image('pc-base', 720, 600); // phpcs:ignore -- escaped inside
+        foreach ($layers as $name) {
+            echo self::image("pc-{$name}", 720, 600, '', 'data-layer="' . esc_attr($name) . '"'); // phpcs:ignore -- escaped inside
+        }
+        echo '</div>';
     }
 }
