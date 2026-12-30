@@ -119,7 +119,7 @@ class Urban_Order
             default => 'עוד לא קיבלנו אישור על התשלום. אין צורך לשלם שוב. ההזמנה תעבור למעבדה אחרי שהתשלום יאושר.',
         };
         ?>
-<section class="urban-thanks"<?php echo $order->has_status('pending') && $order->get_payment_method() === 'urban_test' ? ' data-no-answer="' . esc_attr($order->get_order_number()) . '"' : ''; ?>>
+<section class="urban-thanks">
   <div>
     <?php if ($waiting) : ?>
     <h2>שמרנו את ההזמנה</h2>

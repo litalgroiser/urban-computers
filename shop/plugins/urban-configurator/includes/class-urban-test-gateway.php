@@ -12,7 +12,6 @@ class Urban_Test_Gateway extends WC_Payment_Gateway
         'wrong_cvc' => ['קוד אבטחה שגוי', '4000 0000 0000 0127', 'קוד האבטחה (CVV) של כרטיס האשראי שגוי.'],
         'wrong_details' => ['פרטי הלקוח לא תואמים', '4000 0000 0000 0010', 'פרטי איש הקשר בהזמנה לא תואמים לפרטים שרשומים בחברת האשראי.'],
         'declined' => ['סירוב בלי סיבה', '4000 0000 0000 0002', 'חברת האשראי לא אישרה את העסקה, ולא מסרה סיבה.'],
-        'no_response' => ['אין תשובה מחברת האשראי', '4000 0000 0000 0119', ''],
     ];
 
     public function __construct()
@@ -62,6 +61,16 @@ class Urban_Test_Gateway extends WC_Payment_Gateway
         <?php
     }
 
+    /** Runs before an order is created. Without an answer from the card company no order is saved, and the customer stays at the checkout. */
+    public function validate_fields(): bool
+    {
+        if (sanitize_key(wp_unslash($_POST['urban_outcome'] ?? '')) !== 'no_response') {
+            return true;
+        }
+        wc_add_notice('אין תשובה מחברת האשראי.', 'error', ['id' => 'urban_no_answer']);
+        return false;
+    }
+
     public function process_payment($order_id)
     {
         $order = wc_get_order($order_id);
@@ -80,9 +89,8 @@ class Urban_Test_Gateway extends WC_Payment_Gateway
             return ['result' => 'failure'];
         }
         $reason = self::CARDS[$outcome][2];
-        $status = $reason ? 'declined' : $outcome;
         $transaction = 'TEST-' . wp_generate_uuid4();
-        $attempts[] = ['transaction_id' => $transaction, 'status' => $status, 'reason' => $reason, 'amount' => $order->get_total(), 'at' => gmdate('c')];
+        $attempts[] = ['transaction_id' => $transaction, 'status' => $reason ? 'declined' : 'approved', 'reason' => $reason, 'amount' => $order->get_total(), 'at' => gmdate('c')];
         $order->update_meta_data('urban_payment_attempts', $attempts);
         $order->save();
 
@@ -91,11 +99,7 @@ class Urban_Test_Gateway extends WC_Payment_Gateway
             wc_add_notice("התשלום נדחה. {$reason}", 'error', ['id' => 'urban_declined']);
             return ['result' => 'failure'];
         }
-        if ($outcome === 'no_response') {
-            $order->update_status('pending', 'תשלום בדיקה: אין תשובה. לא לחייב שוב לפני בדיקה מול הספק.');
-        } else {
-            $order->payment_complete($transaction);
-        }
+        $order->payment_complete($transaction);
         WC()->cart?->empty_cart();
         return $done;
     }

@@ -10,6 +10,8 @@ jQuery(($) => {
 
   const use = (number, expiry) => { el('urban_number').value = number; el('urban_expiry').value = expiry; remember(); mark(); };
   const goodCard = () => use(APPROVED, '12/30');
+  // The next try starts from a payment that goes through
+  const startAgain = () => { goodCard(); document.querySelector('[name=urban_answer][value=approved]').checked = true; };
   // A second click on the same button brings the good card back
   $(document.body).on('click', '.urban-refusals button', (e) => (e.target === refusal() ? goodCard() : use(e.target.dataset.number, e.target.dataset.expiry)));
   const mark = () => { for (const b of document.querySelectorAll('.urban-refusals button')) b.setAttribute('aria-pressed', String(b === refusal())); };
@@ -60,22 +62,19 @@ jQuery(($) => {
   // What the shop answered: a declined payment, a problem in the customer details, or something else
   const explain = (html) => {
     const items = [...new DOMParser().parseFromString(html ?? '', 'text/html').querySelectorAll('li')];
-    const lines = items.map((li) => li.textContent.trim()).filter(Boolean);
     const field = items.map((li) => li.dataset.id && el(li.dataset.id)).find(Boolean);
+    const noAnswer = !field && items.some((li) => li.dataset.id === 'urban_no_answer');
+    const lines = items.filter((li) => !field || li.dataset.id !== 'urban_no_answer').map((li) => li.textContent.trim()).filter(Boolean);
     if (items.some((li) => li.dataset.id === 'urban_declined')) {
       show('התשלום נדחה', lines.map((line) => line.replace('התשלום נדחה. ', '')), 'לא חויבת, וההזמנה נשמרה. החזרנו את כרטיס הדמה התקין, ואפשר לשלוח שוב.', 'לניסיון נוסף', el('urban_number'));
-      goodCard();
+      startAgain();
+    } else if (noAnswer) {
+      show('התשלום נדחה', lines, 'ההזמנה לא בוצעה. המחשב נשאר בסל, ואפשר לנסות שוב.', 'לניסיון נוסף', el('urban_number'));
+      startAgain();
     } else if (field) show('צריך לתקן את פרטי הלקוח', lines, 'ההזמנה עוד לא נשלחה.', 'לתיקון הפרטים', field);
     else show('ההזמנה לא הושלמה', lines, '', 'הבנתי', null);
   };
   $(document.body).on('checkout_error', (e, html) => explain(html));
   const refusedLater = document.querySelector('form#order_review') && document.querySelector('.woocommerce-error');
   if (refusedLater) explain(refusedLater.outerHTML);
-
-  // The card company did not answer. Shown once for an order, and the page itself says the same
-  const noAnswer = document.querySelector('[data-no-answer]')?.dataset.noAnswer;
-  if (noAnswer && !sessionStorage.getItem(`urban-no-answer-${noAnswer}`)) {
-    sessionStorage.setItem(`urban-no-answer-${noAnswer}`, '1');
-    show('אין תשובה מחברת האשראי', [`הזמנה ${noAnswer} נשמרה, אבל עוד לא ידוע אם התשלום עבר.`], 'אין צורך לשלם שוב. נבדוק מול חברת האשראי, וההזמנה תעבור למעבדה רק אחרי שהתשלום יאושר.', 'לפרטי ההזמנה', null);
-  }
 });

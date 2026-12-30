@@ -109,12 +109,14 @@ try {
     assert.equal((await c.checkout('4111111111111111')).result, 'failure');
   });
 
-  await test('no answer from the provider stays pending', async () => {
+  await test('no answer from the card company: no order is saved, the cart stays, and the next try works', async () => {
+    const before = (await mine()).length;
     const c = new Customer(); await c.add('BASE-OFFICE');
-    const r = await c.checkout('no_response'); assert.equal(r.result, 'success');
-    const o = newest(await mine()); assert.equal(o.status, 'pending'); assert.equal(o.date_paid, null);
-    const html = await c.html(r.redirect);
-    assert.match(html, /<h1[^>]*>\s*ההזמנה ממתינה לתשלום/); assert.match(html, /urban-waiting">עוד לא קיבלנו אישור/); assert.doesNotMatch(html, /ההזמנה התקבלה/);
+    const r = await c.checkout('no_response'); assert.equal(r.result, 'failure');
+    assert.match(r.messages, /urban_no_answer/); assert.match(r.messages, /אין תשובה מחברת האשראי/);
+    assert.equal((await mine()).length, before); assert.equal((await c.cart()).items.length, 1);
+    assert.equal((await c.checkout('approved')).result, 'success');
+    const orders = await mine(); assert.equal(orders.length, before + 1); assert.equal(newest(orders).status, 'processing');
   });
 
   await test('page is Hebrew, right to left, and products cannot be browsed', async () => {
