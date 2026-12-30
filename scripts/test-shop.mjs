@@ -36,7 +36,8 @@ try {
   await test('valid order: separate lines, one build_ref, paid', async () => {
     const c = new Customer();
     assert.ok((await c.add('BASE-GAMING', { 'GPU-HIGH': 1, 'COOL-LIQ': 1, 'WARRANTY-3Y': 1 })).added);
-    assert.equal((await c.checkout('approved')).result, 'success');
+    const r = await c.checkout('approved'); assert.equal(r.result, 'success');
+    assert.match(await c.html(r.redirect), /<h1[^>]*>\s*ההזמנה התקבלה/);
     const o = newest(await mine());
     assert.equal(o.status, 'processing'); assert.equal(o.total, '9570.00'); assert.ok(o.date_paid); assert.match(o.transaction_id, /^TEST-/);
     assert.deepEqual(o.line_items.map((l) => [l.sku, l.quantity, Number(l.price)]), [['BASE-GAMING', 1, 5900], ['GPU-HIGH', 1, 2200], ['COOL-LIQ', 1, 600], ['WARRANTY-3Y', 1, 870]]);
@@ -60,8 +61,9 @@ try {
     const [gpu] = await api('GET', 'products?sku=GPU-MID');
     await c.cart(); await c.store('cart/add-item', { id: gpu.id, quantity: 1 });
     const address = { first_name: 'בדיקה', last_name: 'אוטומטית', address_1: 'רחוב הדמה 1', city: 'תל אביב', postcode: '6100000', country: 'IL', phone: '0500000000' };
-    const r = await c.store('checkout', { billing_address: { ...address, email: `${RUN}@example.com` }, shipping_address: address, payment_method: 'bacs' });
-    assert.ok(r.status >= 400, `blocks checkout answered ${r.status}`);
+    const r = await c.store('checkout', { billing_address: { ...address, email: `${RUN}@example.com` }, shipping_address: address, payment_method: 'urban_test', payment_data: [{ key: 'urban_outcome', value: 'approved' }] });
+    const answer = await r.json();
+    assert.ok(r.status >= 400, `blocks checkout answered ${r.status}`); assert.equal(answer.code, 'woocommerce_rest_cart_empty', 'the loose part is taken out of the cart, so there is nothing to order');
     assert.notEqual((await c.checkout('approved')).result, 'success');
     assert.equal((await mine()).filter((o) => o.status !== 'checkout-draft').length, before);
   });
@@ -89,7 +91,8 @@ try {
   await test('declined, then a second try on the same order succeeds', async () => {
     const c = new Customer(); await c.add('BASE-OFFICE');
     const before = (await mine()).length;
-    assert.equal((await c.checkout('declined')).result, 'failure');
+    const no = await c.checkout('insufficient_funds'); assert.equal(no.result, 'failure');
+    assert.match(no.messages, /data-id="urban_declined"/); assert.match(no.messages, /אין מספיק מסגרת/);
     const first = newest(await mine()); assert.equal(first.status, 'failed'); assert.equal(first.date_paid, null);
     assert.equal((await c.checkout('approved')).result, 'success');
     const all = await mine(); const o = newest(all);
@@ -97,11 +100,21 @@ try {
     assert.deepEqual(o.meta_data.find((m) => m.key === 'urban_payment_attempts').value.map((a) => a.status), ['declined', 'approved']);
   });
 
+  await test('only demo cards, no card number is sent, and no bank transfer', async () => {
+    const c = new Customer(); await c.add('BASE-OFFICE');
+    const html = await c.html('/checkout/');
+    const inputs = html.match(/<input id="urban_[^>]*>/g); assert.equal(inputs.length, 4);
+    for (const i of inputs) assert.doesNotMatch(i, / name=/);
+    assert.match(html, /לטובת הבדיקה בלבד/); assert.doesNotMatch(html, /payment_method_bacs/);
+    assert.equal((await c.checkout('4111111111111111')).result, 'failure');
+  });
+
   await test('no answer from the provider stays pending', async () => {
     const c = new Customer(); await c.add('BASE-OFFICE');
     const r = await c.checkout('no_response'); assert.equal(r.result, 'success');
     const o = newest(await mine()); assert.equal(o.status, 'pending'); assert.equal(o.date_paid, null);
-    assert.match(await c.html(r.redirect), /עוד לא קיבלנו אישור/);
+    const html = await c.html(r.redirect);
+    assert.match(html, /<h1[^>]*>\s*ההזמנה ממתינה לתשלום/); assert.match(html, /urban-waiting">עוד לא קיבלנו אישור/); assert.doesNotMatch(html, /ההזמנה התקבלה/);
   });
 
   await test('page is Hebrew, right to left, and products cannot be browsed', async () => {

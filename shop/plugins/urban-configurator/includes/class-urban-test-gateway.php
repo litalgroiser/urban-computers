@@ -1,15 +1,24 @@
 <?php
 defined('ABSPATH') || exit;
 
-/** Simulates a payment provider with three possible results. No money moves. */
+/** Simulates a card payment with demo cards only. No money moves, and the card fields have no name, so a card number never leaves the browser. */
 class Urban_Test_Gateway extends WC_Payment_Gateway
 {
-    private const OUTCOMES = ['approved' => 'אושר', 'declined' => 'נדחה', 'no_response' => 'אין תשובה מספק התשלום'];
+    // Well-known test numbers that do not belong to anyone. A code with a reason is a declined payment
+    private const CARDS = [
+        'approved' => ['כרטיס תקין: התשלום עובר', '4242 4242 4242 4242', ''],
+        'insufficient_funds' => ['אין מספיק מסגרת', '4000 0000 0000 9995', 'אין מספיק מסגרת בכרטיס האשראי.'],
+        'expired_card' => ['פג תוקף', '4000 0000 0000 0069', 'התוקף של כרטיס האשראי עבר.'],
+        'wrong_cvc' => ['קוד אבטחה שגוי', '4000 0000 0000 0127', 'קוד האבטחה (CVV) של כרטיס האשראי שגוי.'],
+        'wrong_details' => ['פרטי הלקוח לא תואמים', '4000 0000 0000 0010', 'פרטי איש הקשר בהזמנה לא תואמים לפרטים שרשומים בחברת האשראי.'],
+        'declined' => ['סירוב בלי סיבה', '4000 0000 0000 0002', 'חברת האשראי לא אישרה את העסקה, ולא מסרה סיבה.'],
+        'no_response' => ['אין תשובה מחברת האשראי', '4000 0000 0000 0119', ''],
+    ];
 
     public function __construct()
     {
         $this->id = 'urban_test';
-        $this->title = 'תשלום בדיקה';
+        $this->title = 'כרטיס אשראי (דמה)';
         $this->method_title = 'תשלום בדיקה';
         $this->method_description = 'לבדיקות בלבד. לא מחייב כרטיס ולא מעביר כסף.';
         $this->has_fields = true;
@@ -20,11 +29,20 @@ class Urban_Test_Gateway extends WC_Payment_Gateway
 
     public function payment_fields(): void
     {
-        echo '<p><strong>לבדיקות בלבד. שום כסף לא עובר.</strong></p><p><label for="urban_outcome">מה יענה ספק התשלום?</label> <select id="urban_outcome" name="urban_outcome">';
-        foreach (self::OUTCOMES as $value => $label) {
-            printf('<option value="%s">%s</option>', esc_attr($value), esc_html($label));
-        }
-        echo '</select></p>';
+        ?>
+<p class="urban-demo"><strong>כרטיסי דמה, לטובת הבדיקה בלבד.</strong> שום כסף לא עובר. אין להקליד כרטיס אמיתי: הוא לא יתקבל, ומספר הכרטיס לא נשלח ולא נשמר.</p>
+<p class="urban-field"><label for="urban_outcome">איזה כרטיס דמה לנסות?</label>
+<select id="urban_outcome" name="urban_outcome"><?php foreach (self::CARDS as $code => [$label, $number]) {
+    printf('<option value="%s" data-number="%s" data-expiry="%s">%s</option>', esc_attr($code), esc_attr($number), $code === 'expired_card' ? '01/24' : '12/30', esc_html($label));
+} ?></select></p>
+<fieldset class="urban-card">
+<legend class="screen-reader-text">פרטי כרטיס הדמה</legend>
+<p class="urban-field"><label for="urban_number">מספר כרטיס</label><input id="urban_number" type="text" inputmode="numeric" maxlength="19" autocomplete="off" dir="ltr" value="4242 4242 4242 4242"></p>
+<p class="urban-field"><label for="urban_holder">שם בעל הכרטיס</label><input id="urban_holder" type="text" autocomplete="off" value="ישראל ישראלי"></p>
+<p class="urban-field"><label for="urban_expiry">תוקף</label><input id="urban_expiry" type="text" inputmode="numeric" maxlength="5" placeholder="MM/YY" autocomplete="off" dir="ltr" value="12/30"></p>
+<p class="urban-field"><label for="urban_cvc">קוד אבטחה (CVV)</label><input id="urban_cvc" type="text" inputmode="numeric" maxlength="3" autocomplete="off" dir="ltr" value="123"></p>
+</fieldset>
+        <?php
     }
 
     public function process_payment($order_id)
@@ -40,18 +58,20 @@ class Urban_Test_Gateway extends WC_Payment_Gateway
             return ['result' => 'failure'];
         }
         $outcome = sanitize_key(wp_unslash($_POST['urban_outcome'] ?? ''));
-        if (!isset(self::OUTCOMES[$outcome])) {
-            wc_add_notice('צריך לבחור תוצאה לתשלום הבדיקה.', 'error');
+        if (!isset(self::CARDS[$outcome])) {
+            wc_add_notice('צריך לבחור כרטיס דמה.', 'error');
             return ['result' => 'failure'];
         }
+        $reason = self::CARDS[$outcome][2];
+        $status = $reason ? 'declined' : $outcome;
         $transaction = 'TEST-' . wp_generate_uuid4();
-        $attempts[] = ['transaction_id' => $transaction, 'status' => $outcome, 'amount' => $order->get_total(), 'at' => gmdate('c')];
+        $attempts[] = ['transaction_id' => $transaction, 'status' => $status, 'reason' => $reason, 'amount' => $order->get_total(), 'at' => gmdate('c')];
         $order->update_meta_data('urban_payment_attempts', $attempts);
         $order->save();
 
-        if ($outcome === 'declined') {
-            $order->update_status('failed', 'תשלום בדיקה: נדחה.');
-            wc_add_notice('התשלום נדחה. אפשר לנסות שוב.', 'error');
+        if ($reason) {
+            $order->update_status('failed', "תשלום בדיקה: נדחה. {$reason}");
+            wc_add_notice("התשלום נדחה. {$reason}", 'error', ['id' => 'urban_declined']);
             return ['result' => 'failure'];
         }
         if ($outcome === 'no_response') {

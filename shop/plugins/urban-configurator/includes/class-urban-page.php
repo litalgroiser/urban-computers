@@ -77,7 +77,6 @@ class Urban_Page
             return; // the page is shown again with the same selection
         }
         Urban_Cart::add($base, $parts, $computers);
-        wc_add_notice('המחשב נוסף לסל.');
         wp_safe_redirect(wc_get_cart_url());
         exit;
     }
@@ -101,7 +100,7 @@ class Urban_Page
   <header class="urban-hero">
     <div>
       <h1><span>המחשב שלכם,</span> <strong>בהרכבה <em>אישית</em></strong></h1>
-      <p>בוחרים דגם ושדרוגים, ורואים מיד מה מתאים וכמה זה עולה.</p>
+      <p>מחשב שנבנה בדיוק בשבילכם. בוחרים את הרכיבים, ואנחנו דואגים שהכול יתאים ומרכיבים.</p>
       <a class="button" href="#urban-build">מתחילים להרכיב</a>
     </div>
     <div class="urban-stage">

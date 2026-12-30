@@ -12,6 +12,10 @@ class Urban_Theme
             wp_enqueue_style('urban-shop', plugin_dir_url(__DIR__) . $file, [], filemtime(plugin_dir_path(__DIR__) . $file));
             wp_dequeue_style('storefront-fonts'); // our fonts are served from the plugin
             wp_enqueue_script('wc-cart-fragments'); // keeps the number on the cart button up to date
+            if (is_checkout() && !is_order_received_page()) {
+                $file = 'assets/checkout.js';
+                wp_enqueue_script('urban-checkout', plugin_dir_url(__DIR__) . $file, ['jquery'], filemtime(plugin_dir_path(__DIR__) . $file), true);
+            }
         }, 100);
         add_filter('body_class', fn ($classes) => [...$classes, 'urban-shop']);
         // The logo in the browser tab, on the admin login page and in every mail the shop sends
@@ -120,7 +124,7 @@ a{color:#7c3aed}
   <?php echo self::logo('a', home_url('/')); // phpcs:ignore -- escaped inside ?>
   <nav aria-label="ראשי">
     <a href="<?php echo esc_url(home_url('/')); ?>"<?php echo is_front_page() ? ' aria-current="page"' : ''; ?>>הרכבת מחשב</a>
-    <a href="<?php echo esc_url(wc_get_page_permalink('myaccount')); ?>"<?php echo is_account_page() ? ' aria-current="page"' : ''; ?>>החשבון שלי</a>
+    <a href="<?php echo esc_url(wc_get_page_permalink('myaccount')); ?>"<?php echo is_account_page() ? ' aria-current="page"' : ''; ?>><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20.5c1-4 4.2-6 8-6s7 2 8 6"/></svg><span>החשבון שלי</span></a>
   </nav>
   <?php echo self::cart_link(); // phpcs:ignore -- escaped inside ?>
 </div>

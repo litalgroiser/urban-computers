@@ -76,6 +76,7 @@ body.urban-shop:has(.urban-hero){overflow-x:clip}
 .urban-mobile{display:none}
 
 @media (min-width:1001px) and (max-height:900px){.urban-picture{max-width:250px}.urban-summary{top:92px;padding-block:14px 18px}}
+@media (min-width:1001px){.urban-summary{max-height:calc(100vh - 108px);box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden}.urban-summary>*{flex:none}.urban-summary .urban-picture{width:100%}.urban-summary .urban-lines{flex:0 1 auto;min-height:44px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#6b5a97 transparent}.admin-bar .urban-summary{top:136px;max-height:calc(100vh - 148px)}}
 @media (max-width:1000px){
   .urban{grid-template-columns:minmax(0,1fr);gap:12px}
   .urban-hero{grid-template-columns:minmax(0,1fr);margin-bottom:24px;padding-bottom:16px}

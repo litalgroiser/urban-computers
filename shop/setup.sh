@@ -52,7 +52,7 @@ woocommerce_allow_tracking no
 woocommerce_show_marketplace_suggestions no
 OPTIONS
 wp option update woocommerce_onboarding_profile '{"skipped":true}' --format=json
-wp option update woocommerce_bacs_settings '{"enabled":"yes","title":"העברה בנקאית","description":"נתחיל להרכיב אחרי שהתשלום יאושר."}' --format=json
+wp option update woocommerce_bacs_settings '{"enabled":"no"}' --format=json
 wp option update woocommerce_cod_settings '{"enabled":"no"}' --format=json
 wp option update woocommerce_urban_test_settings '{"enabled":"yes"}' --format=json
 wp rewrite structure '/%postname%/'

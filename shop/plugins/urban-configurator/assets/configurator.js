@@ -97,6 +97,25 @@
   // On a phone the summary is far below, so the total stays at the bottom until the summary is on the screen
   mobile.hidden = false;
   new IntersectionObserver(([entry]) => mobile.classList.toggle('is-away', entry.isIntersecting)).observe(form.querySelector('.urban-summary'));
+  // The summary stays on the screen while choosing. Near the end of the page there is less room, so the picture gets smaller and nothing is hidden
+  const summary = form.querySelector('.urban-summary');
+  const lineList = form.querySelector('.urban-lines');
+  const wide = matchMedia('(min-width:1001px)');
+  const fit = () => {
+    picture.style.maxWidth = summary.style.maxHeight = '';
+    if (!wide.matches) return;
+    const top = parseFloat(getComputedStyle(summary).top);
+    const room = Math.min(form.getBoundingClientRect().bottom, innerHeight - 12) - top;
+    const others = summary.offsetHeight - picture.offsetHeight - lineList.offsetHeight + lineList.scrollHeight;
+    const width = Math.max(96, (room - others) * picture.offsetWidth / picture.offsetHeight);
+    summary.style.maxHeight = `${Math.floor(room)}px`; // a long list of parts scrolls inside the card, the total and the button stay
+    if (width < picture.offsetWidth) picture.style.maxWidth = `${Math.floor(width)}px`;
+  };
+  let planned = 0;
+  const plan = () => { cancelAnimationFrame(planned); planned = requestAnimationFrame(fit); };
+  for (const event of ['scroll', 'resize']) addEventListener(event, plan, { passive: true });
+  new MutationObserver(plan).observe(lineList, { childList: true });
+  new ResizeObserver(plan).observe(form.querySelector('.urban-errors'));
   form.addEventListener('change', refresh);
   refresh();
 })();
